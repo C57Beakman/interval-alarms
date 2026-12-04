@@ -46,10 +46,10 @@ tr.ring { background:#fdecea; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R21</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R22</small></h1>
 <div id="errBar" hidden></div>
 <p class="note">Up to 10 timers. Each sounds at its own interval until its total time is up. Keep this page open; a background tab is fine, but closing it stops the timers.</p>
-<p class="note">Sound can be a built-in sound or melody, or an audio file from your computer (choose "My audio file" in the Sound list; in Chrome the file window opens in your Music folder, then remembers the folder you last used). Repeat can be 1 to 10 times or Until silenced. Ring can be at every interval, or only once at the end of the total time. Floating window opens a small always-on-top window (close it with its own X; press the button again to bring it back) (Chrome and Brave) that shows your running timers and a red alert with a Dismiss button, over any other page or app; press it once after starting your timers. A big alert covers the page when an alarm goes off and stays until you dismiss it (untick Big alert on screen to turn it off). Reset stops a timer, clears its progress, and empties Label, Every, For and the two unit boxes, sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound (and any audio file you chose). Use Clear beside Choose file to forget an audio file.</p>
+<p class="note">Sound can be a built-in sound or melody, or an audio file from your computer (choose "My audio file" in the Sound list; in Chrome the file window opens in your Music folder, then remembers the folder you last used). Repeat can be 1 to 10 times or Until silenced. Ring can be at every interval, or only once at the end of the total time. Floating window opens a small always-on-top window (close it with its own X; press the button again to bring it back) (Chrome and Brave) that shows your running timers and a red alert with a Dismiss button, over any other page or app; press it once after starting your timers. A big alert covers the page when an alarm goes off and stays until you dismiss it (untick Big alert on screen to turn it off). Gap between repeats sets the pause between plays of a sound (leave it blank for the automatic gap: 0.5 s, or 1.5 s for Until silenced; the page checks about four times a second, so very small gaps round up). Reset stops a timer, clears its progress, and empties Label, Every, For and the two unit boxes, sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound (and any audio file you chose). Use Clear beside Choose file to forget an audio file.</p>
 <div class="bar">
   <button type="button" class="go" id="startAll">Start all</button>
   <button type="button" class="stop" id="stopAll">Stop all</button>
@@ -57,6 +57,7 @@ tr.ring { background:#fdecea; }
   <button type="button" id="resetAll">Reset all</button>
   <button type="button" id="popOut">Floating window</button>
   <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+  <label>Gap between repeats <input type="number" id="gap" class="num" min="0" max="10" step="0.1" placeholder="auto"> s</label>
   <label><input type="checkbox" id="chkAutoPop" checked> Open floating window on Start</label>
   <label><input type="checkbox" id="chkBig" checked> Big alert on screen</label>
   <label><input type="checkbox" id="chkNote"> Pop-up notification</label>
@@ -210,6 +211,12 @@ function stopRing(t) {
     t.ring = null;
   }
 }
+var gapEl = document.getElementById('gap');
+function gapMs(def) {
+  var v = parseFloat(gapEl.value);
+  if (!(v >= 0)) { return def; }
+  return Math.min(10, v) * 1000;
+}
 function serviceRing(t, now) {
   var r = t.ring;
   if (!r) { return; }
@@ -217,7 +224,7 @@ function serviceRing(t, now) {
     r.cur.stop();
     r.cur = null;
     r.left--;
-    r.nextAt = now + (r.left === Infinity ? 1500 : 500);
+    r.nextAt = now + gapMs(r.left === Infinity ? 1500 : 500);
   }
   if (!r.cur && r.left > 0 && now >= r.nextAt) {
     r.cur = startSound(t);
@@ -701,6 +708,8 @@ try {
 } catch (e) { worker = null; }
 setInterval(tick, 1000);
 if (!worker) { setInterval(tick, 250); }
+try { gapEl.value = localStorage.getItem('intervalAlarms.gap') || ''; } catch (e) {}
+gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', gapEl.value); } catch (e) {} };
 openDb(loadFiles);
 loadWebList();
 tick();
