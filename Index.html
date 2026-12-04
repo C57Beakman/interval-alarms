@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interval Alarms</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='9' y='3' width='46' height='6' rx='3' fill='%23333'/%3E%3Crect x='9' y='55' width='46' height='6' rx='3' fill='%23333'/%3E%3Cpath d='M17 9C17 24 29 28 29 32C29 36 17 40 17 55M47 9C47 24 35 28 35 32C35 36 47 40 47 55' fill='none' stroke='%23333' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M21 17Q32 12 43 17C41 24 35 28 33 31H31C29 28 23 24 21 17Z' fill='%23333'/%3E%3Crect x='31' y='30' width='2' height='9' fill='%23333'/%3E%3Cpath d='M20 52C23 43 29 40 32 38C35 40 41 43 44 52Z' fill='%23333'/%3E%3C/svg%3E">
+<style>
+:root { --bd:#d0d5dd; --fill:#fff9db; --ac:#2f6fb3; }
+body { font:14px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; margin:20px; color:#222; background:#fafafa; }
+h1 { margin:0 0 4px; font-size:22px; }
+.note { color:#666; margin:2px 0; }
+.bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:14px 0; }
+button { font:inherit; padding:5px 10px; border:1px solid #9aa5b1; border-radius:6px; background:#fff; cursor:pointer; }
+button:hover { background:#eef3f8; }
+button.go { background:var(--ac); color:#fff; border-color:var(--ac); }
+button.stop { background:#c0392b; color:#fff; border-color:#c0392b; }
+table { border-collapse:collapse; background:#fff; width:100%; }
+th, td { border:1px solid var(--bd); padding:5px 6px; vertical-align:middle; text-align:left; }
+th { background:#f2f2f2; font-weight:600; white-space:nowrap; }
+input[type=text], input[type=number], select { font:inherit; border:1px solid #bbb; border-radius:4px; padding:3px 4px; background:var(--fill); color:#0000cc; }
+input.num { width:64px; }
+input.lab { width:150px; }
+.stt { font-weight:600; }
+.s-Running { color:#1e8449; }
+.s-Ringing { color:#c0392b; }
+.s-Finished { color:#555; }
+.s-Stopped { color:#a04000; }
+progress { width:110px; height:14px; vertical-align:middle; }
+.msg { color:#c0392b; font-size:12px; }
+.file { font-size:12px; color:#555; }
+tr.ring { background:#fdecea; }
+.filebox { margin-top:4px; }
+#errBar { background:#c0392b; color:#fff; padding:6px 10px; margin:8px 0; border-radius:6px; font-weight:600; }
+#errBar[hidden] { display:none; }
+#alertBox { position:fixed; inset:0; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; z-index:50; }
+#alertBox[hidden] { display:none; }
+.ab { background:#fff; border:4px solid #c0392b; border-radius:12px; padding:20px 26px; min-width:380px; max-width:92vw; max-height:86vh; overflow:auto; box-shadow:0 8px 40px rgba(0,0,0,0.5); }
+.ab h2 { margin:0 0 12px; color:#c0392b; font-size:28px; }
+.ai { display:flex; align-items:center; gap:14px; padding:10px 0; border-top:1px solid #ddd; }
+.ai .txt { flex:1; }
+.ai .nm { font-size:24px; font-weight:700; }
+.ai .dt { color:#555; font-size:15px; }
+.ab button { font-size:16px; padding:8px 16px; }
+.abtn { margin-top:14px; text-align:right; }
+</style>
+</head>
+<body>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R20</small></h1>
+<div id="errBar" hidden></div>
+<p class="note">Up to 10 timers. Each sounds at its own interval until its total time is up. Keep this page open; a background tab is fine, but closing it stops the timers.</p>
+<p class="note">Sound can be a built-in sound or melody, or an audio file from your computer (choose "My audio file" in the Sound list; in Chrome the file window opens in your Music folder, then remembers the folder you last used). Repeat can be 1 to 10 times or Until silenced. Ring can be at every interval, or only once at the end of the total time. Floating window opens a small always-on-top window (close it with its own X; press the button again to bring it back) (Chrome and Brave) that shows your running timers and a red alert with a Dismiss button, over any other page or app; press it once after starting your timers. A big alert covers the page when an alarm goes off and stays until you dismiss it (untick Big alert on screen to turn it off). Reset stops a timer, clears its progress, and empties Label, Every, For and the two unit boxes, sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound (and any audio file you chose). Use Clear beside Choose file to forget an audio file.</p>
+<div class="bar">
+  <button type="button" class="go" id="startAll">Start all</button>
+  <button type="button" class="stop" id="stopAll">Stop all</button>
+  <button type="button" id="silenceAll">Silence all</button>
+  <button type="button" id="resetAll">Reset all</button>
+  <button type="button" id="popOut">Floating window</button>
+  <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+  <label><input type="checkbox" id="chkAutoPop" checked> Open floating window on Start</label>
+  <label><input type="checkbox" id="chkBig" checked> Big alert on screen</label>
+  <label><input type="checkbox" id="chkNote"> Pop-up notification</label>
+  <label><input type="checkbox" id="chkWake"> Keep screen awake</label>
+</div>
+<div id="alertBox" hidden><div class="ab"><h2>Time is up</h2><div id="abList"></div><div class="abtn"><button type="button" class="go" id="abAll">Dismiss all</button></div></div></div>
+<table>
+<thead><tr><th>#</th><th>Label</th><th>Every</th><th>For (total time)</th><th>Ring</th><th>Repeat</th><th>Sound</th><th>Controls</th><th>Status</th><th>Progress</th><th>Next alarm in</th><th>Time left</th><th>Rung</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<script>
+(function () {
+'use strict';
+var N = 10, MIN_SEC = 10, MAX_ALARMS = 5000, STORE = 'intervalAlarms.v1';
+var UNIT = { seconds: 1, minutes: 60, hours: 3600, days: 86400 };
+var SOUNDS = ['Beep', 'Chime', 'Bell', 'Alarm clock', 'Westminster', 'Ode to Joy', 'Twinkle', 'Frere Jacques', 'Fanfare', 'Cuckoo', 'My audio file'];
+var TUNES = {
+  'Westminster': [450, 'G#4:1 F#4:1 E4:1 B3:2 R:0.5 E4:1 G#4:1 F#4:1 B3:2 R:0.5 E4:1 F#4:1 G#4:1 E4:3'],
+  'Ode to Joy': [380, 'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2'],
+  'Twinkle': [400, 'C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2'],
+  'Frere Jacques': [380, 'C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2'],
+  'Fanfare': [180, 'C5:1 E5:1 G5:1 C6:3 R:1 G5:1 C6:4'],
+  'Cuckoo': [350, 'G5:1.5 E5:2 R:1 G5:1.5 E5:2']
+};
+var vol = 0.8, ctx = null, master = null, timers = [], db = null, wl = null;
+var rowsEl = document.getElementById('rows');
+var chkBig = document.getElementById('chkBig'), abSig = '';
+var errBar = document.getElementById('errBar');
+function showErr(m) { errBar.textContent = 'Page problem (tell Claude): ' + m; errBar.hidden = false; }
+window.addEventListener('error', function (e) { showErr((e && e.message ? e.message : 'error') + (e && e.lineno ? ' [line ' + e.lineno + ']' : '')); });
+var chkNote = document.getElementById('chkNote'), chkWake = document.getElementById('chkWake');
+
+/* ---------- audio ---------- */
+function audio() {
+  if (!ctx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { return null; }
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = vol;
+    master.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') { ctx.resume(); }
+  return ctx;
+}
+function noteHz(nm) {
+  var m = /^([A-G])([#b]?)(\d)$/.exec(nm);
+  var s = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]];
+  if (m[2] === '#') { s++; } else if (m[2] === 'b') { s--; }
+  return 440 * Math.pow(2, ((parseInt(m[3], 10) + 1) * 12 + s - 69) / 12);
+}
+function tone(bus, f, t0, d, type, g) {
+  var o = ctx.createOscillator(), e = ctx.createGain();
+  o.type = type;
+  o.frequency.value = f;
+  e.gain.setValueAtTime(0.0001, t0);
+  e.gain.linearRampToValueAtTime(g, t0 + 0.012);
+  e.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(e);
+  e.connect(bus);
+  o.start(t0);
+  o.stop(t0 + d + 0.05);
+}
+function schedule(name, bus, t0) {
+  var i, P, T, toks, p, len, t, beat;
+  if (name === 'Beep') { tone(bus, 880, t0, 0.3, 'sine', 0.5); return 0.35; }
+  if (name === 'Chime') {
+    tone(bus, 1047, t0, 0.7, 'triangle', 0.5);
+    tone(bus, 784, t0 + 0.45, 1.0, 'triangle', 0.5);
+    return 1.5;
+  }
+  if (name === 'Bell') {
+    P = [[1, 0.5], [2.76, 0.3], [5.4, 0.15], [8.9, 0.08]];
+    for (i = 0; i < P.length; i++) { tone(bus, 660 * P[i][0], t0, 2.2, 'sine', P[i][1]); }
+    return 2.3;
+  }
+  if (name === 'Alarm clock') {
+    for (i = 0; i < 4; i++) { tone(bus, 1000, t0 + i * 0.2, 0.12, 'square', 0.25); }
+    return 0.85;
+  }
+  T = TUNES[name];
+  if (T) {
+    toks = T[1].split(' ');
+    beat = T[0] / 1000;
+    t = t0;
+    for (i = 0; i < toks.length; i++) {
+      p = toks[i].split(':');
+      len = parseFloat(p[1]) * beat;
+      if (p[0] !== 'R') { tone(bus, noteHz(p[0]), t, len * 0.9, 'triangle', 0.4); }
+      t += len;
+    }
+    return t - t0 + 0.1;
+  }
+  return 0;
+}
+/* Starts one play of the timer's sound. Returns a handle with endAt (ms) and stop(). */
+function startSound(t) {
+  var c = audio(), h = { endAt: Date.now(), fail: false, stop: function () {} };
+  var name = t.q('.snd').value, dur = 0, bus, src, cut;
+  if (name === '') { h.fail = true; msg(t, 'Choose a sound first.'); return h; }
+  if (!c) { h.fail = true; msg(t, 'This browser cannot play sound.'); return h; }
+  bus = c.createGain();
+  bus.gain.value = 0.8;
+  bus.connect(master);
+  if (name === 'My audio file') {
+    if (!t.buffer) { h.fail = true; bus.disconnect(); msg(t, 'Choose an audio file for this timer first.'); return h; }
+    cut = parseFloat(t.q('.cut').value) || 0;
+    src = c.createBufferSource();
+    src.buffer = t.buffer;
+    src.connect(bus);
+    dur = t.buffer.duration;
+    if (cut > 0 && cut < dur) { src.start(c.currentTime + 0.02, 0, cut); dur = cut; }
+    else { src.start(c.currentTime + 0.02); }
+    h.src = src;
+  } else {
+    dur = schedule(name, bus, c.currentTime + 0.02);
+  }
+  h.endAt = Date.now() + dur * 1000 + 60;
+  h.stop = function () {
+    try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(0, c.currentTime, 0.01); } catch (e) {}
+    try { if (h.src) { h.src.stop(); } } catch (e2) {}
+    setTimeout(function () { try { bus.disconnect(); } catch (e3) {} }, 300);
+  };
+  return h;
+}
+
+/* ---------- ringing ---------- */
+function startRing(t, plays) {
+  stopRing(t);
+  t.ring = { left: plays, cur: null, nextAt: 0 };
+}
+function stopRing(t) {
+  t.ack = false;
+  if (t.ring) {
+    if (t.ring.cur) { t.ring.cur.stop(); }
+    t.ring = null;
+  }
+}
+function serviceRing(t, now) {
+  var r = t.ring;
+  if (!r) { return; }
+  if (r.cur && now >= r.cur.endAt) {
+    r.cur.stop();
+    r.cur = null;
+    r.left--;
+    r.nextAt = now + (r.left === Infinity ? 1500 : 500);
+  }
+  if (!r.cur && r.left > 0 && now >= r.nextAt) {
+    r.cur = startSound(t);
+    if (r.cur.fail) { r.cur = null; r.left = 0; }
+  }
+  if (!r.cur && r.left <= 0) { t.ring = null; }
+}
+function ringNow(t) {
+  var rep = t.q('.rep').value;
+  var n;
+  startRing(t, rep === 'Until silenced' ? Infinity : parseInt(rep, 10));
+  t.alarmText = 'Alarm ' + t.rung + (t.count ? ' of ' + t.count : '') + ' at ' + new Date().toLocaleTimeString();
+  if (chkBig.checked) { t.ack = true; }
+  if (chkNote.checked && window.Notification && Notification.permission === 'granted') {
+    try {
+      n = new Notification(label(t) + ' - time is up', { body: t.alarmText, tag: 'ia' + t.i, requireInteraction: true });
+      n.onclick = function () { window.focus(); n.close(); };
+    } catch (e) {}
+  }
+}
+function label(t) { return t.q('.lab').value || ('Timer ' + (t.i + 1)); }
+
+/* ---------- timers ---------- */
+function msg(t, text) { t.q('.msg').textContent = text || ''; }
+function start(t) {
+  var iv, ims, totu = t.q('.totu').value, cnt = 0, tv;
+  msg(t, '');
+  if (t.q('.mode').value === '') { msg(t, 'Choose a Ring setting.'); return false; }
+  if (t.q('.snd').value === '') { msg(t, 'Choose a sound.'); return false; }
+  if (t.q('.rep').value === '') { msg(t, 'Choose a Repeat setting.'); return false; }
+  if (t.q('.mode').value === 'At the end only') {
+    tv = parseFloat(t.q('.tot').value);
+    if (totu === '') { msg(t, 'Pick a unit for the total time.'); return false; }
+    if (totu === 'No limit' || !(tv > 0)) { msg(t, 'Enter a total time. "At the end only" needs one.'); return false; }
+    ims = tv * UNIT[totu] * 1000;
+    if (ims < MIN_SEC * 1000) { msg(t, 'The total time must be at least ' + MIN_SEC + ' seconds.'); return false; }
+    cnt = 1;
+  } else {
+    iv = parseFloat(t.q('.ev').value);
+    if (!(iv > 0)) { msg(t, 'Enter how often to ring, for example 5 minutes.'); return false; }
+    if (t.q('.evu').value === '') { msg(t, 'Pick a unit for Every.'); return false; }
+    ims = iv * UNIT[t.q('.evu').value] * 1000;
+    if (ims < MIN_SEC * 1000) { msg(t, 'Alarms must be at least ' + MIN_SEC + ' seconds apart.'); return false; }
+    if (totu === '') { msg(t, 'Pick a unit for the total time, or No limit.'); return false; }
+    if (totu !== 'No limit') {
+      tv = parseFloat(t.q('.tot').value);
+      if (!(tv > 0)) { msg(t, 'Enter a total time, or choose No limit.'); return false; }
+      cnt = Math.floor(tv * UNIT[totu] * 1000 / ims + 1e-9);
+      if (cnt < 1) { msg(t, 'The total time must cover at least one interval.'); return false; }
+      if (cnt > MAX_ALARMS) { msg(t, 'That is more than ' + MAX_ALARMS + ' alarms.'); return false; }
+    }
+  }
+  audio();
+  stopRing(t);
+  t.intervalMs = ims;
+  t.count = cnt;
+  t.start = Date.now();
+  t.n = 0; t.rung = 0; t.missed = 0;
+  t.nextDue = t.start + ims;
+  t.phase = 'running';
+  wake();
+  if (document.getElementById('chkAutoPop').checked && !pip) { openPop(true); }
+  return true;
+}
+function stopTimer(t) {
+  stopRing(t);
+  if (t.phase === 'running') { t.phase = 'stopped'; t.nextDue = 0; }
+}
+function resetTimer(t) {
+  stopRing(t);
+  t.phase = 'ready';
+  t.nextDue = 0;
+  t.n = 0; t.rung = 0; t.missed = 0; t.count = 0;
+  msg(t, '');
+  t.q('.lab').value = '';
+  t.q('.ev').value = '';
+  t.q('.tot').value = '';
+  t.q('.evu').value = '';
+  t.q('.totu').value = '';
+  t.q('.mode').value = 'At the end only';
+  t.q('.rep').value = 'Until silenced';
+  showFile(t);
+  applyMode(t);
+  draw(t, Date.now());
+  save();
+}
+function serve(t, now) {
+  var grace = Math.min(t.intervalMs / 2, 120000);
+  while (t.phase === 'running' && t.nextDue && now >= t.nextDue) {
+    if (now - t.nextDue <= grace) { t.rung++; ringNow(t); } else { t.missed++; }
+    t.n++;
+    if (t.count > 0 && t.n >= t.count) { t.nextDue = 0; t.phase = 'finished'; }
+    else { t.nextDue = t.start + (t.n + 1) * t.intervalMs; }
+  }
+}
+function fmt(ms) {
+  var s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h + ':' + (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x;
+}
+var NAMES = { ready: 'Ready', running: 'Running', finished: 'Finished', stopped: 'Stopped' };
+function draw(t, now) {
+  var st = t.ring ? 'Ringing' : NAMES[t.phase];
+  var live = (t.phase === 'running' || t.phase === 'finished');
+  var s = t.q('.stt'), p;
+  s.textContent = st;
+  s.className = 'stt s-' + st;
+  t.tr.className = t.ring ? 'ring' : '';
+  t.q('.rg').textContent = live ? (t.rung + (t.count ? ' of ' + t.count : '') + (t.missed ? ', ' + t.missed + ' missed' : '')) : '';
+  if (live && t.count > 0) {
+    p = t.phase === 'finished' ? 1 : Math.min(1, (now - t.start) / (t.count * t.intervalMs));
+    t.q('.pg').value = p;
+    t.q('.pc').textContent = Math.floor(p * 100) + '%';
+    t.q('.lf').textContent = t.phase === 'finished' ? '0:00:00' : fmt(t.start + t.count * t.intervalMs - now);
+  } else {
+    t.q('.pg').value = 0;
+    t.q('.pc').textContent = '';
+    t.q('.lf').textContent = t.phase === 'running' ? 'No limit' : '';
+  }
+  t.q('.nx').textContent = (t.phase === 'running' && t.nextDue) ? fmt(t.nextDue - now) + ' (' + new Date(t.nextDue).toLocaleTimeString() + ')' : '';
+}
+var pip = null, pipRows = [], popPending = false;
+function openPop(auto) {
+  var dpp = window.documentPictureInPicture;
+  if (popPending) { return; }
+  if (pip) {
+    if (!pip.closed) { try { pip.focus(); } catch (e) {} return; }
+    pip = null; pipRows = [];
+  }
+  if (!dpp) { if (!auto) { window.alert('This browser cannot open a floating window. Use the pop-up notification instead.'); } return; }
+  popPending = true;
+  dpp.requestWindow({ width: 380, height: 204 }).then(function (w) {
+    popPending = false;
+    var d = w.document, st = d.createElement('style'), h = d.createElement('div'), box = d.createElement('div');
+    st.textContent = 'body{margin:0;font:14px -apple-system,Helvetica,Arial,sans-serif;background:#fafafa;color:#222}' +
+      '#h{height:34px;box-sizing:border-box;padding:7px 12px;background:#2f6fb3;color:#fff;font-weight:700}' +
+      '.r{display:flex;align-items:center;gap:10px;height:56px;box-sizing:border-box;padding:6px 12px;border-bottom:1px solid #ddd;overflow:hidden}' +
+      '.r .t{flex:1}.r .n{font-weight:700;font-size:16px}.r .i{color:#555;font-size:13px}' +
+      '.r.a{background:#fdecea}.r.a .n{color:#c0392b;font-size:18px}' +
+      '.r button{font-size:14px;padding:6px 12px}#e{padding:14px 12px;color:#666}';
+    d.head.appendChild(st);
+    h.id = 'h'; h.textContent = 'Interval Alarms';
+    d.body.appendChild(h);
+    box.id = 'box';
+    d.body.appendChild(box);
+    pipRows = [];
+    timers.forEach(function (t) {
+      var r = d.createElement('div'), tx = d.createElement('div'), n = d.createElement('div'), i = d.createElement('div'), b = d.createElement('button');
+      r.className = 'r'; tx.className = 't'; n.className = 'n'; i.className = 'i';
+      b.type = 'button'; b.textContent = 'Dismiss';
+      b.onclick = function () { stopRing(t); tick(); };
+      tx.appendChild(n); tx.appendChild(i); r.appendChild(tx); r.appendChild(b);
+      box.appendChild(r);
+      pipRows.push({ r: r, n: n, i: i, b: b });
+    });
+    var e = d.createElement('div');
+    e.id = 'e'; e.textContent = 'No timers running.';
+    d.body.appendChild(e);
+    w.addEventListener('pagehide', function () { pip = null; pipRows = []; });
+    pip = w;
+    tick();
+  }).catch(function () {
+    popPending = false;
+    if (!auto) { window.alert('The floating window could not be opened. Press the button again, or use the pop-up notification.'); }
+  });
+}
+function updatePop(now) {
+  var any = false, d;
+  if (pip && pip.closed) { pip = null; pipRows = []; }
+  if (!pip || !pipRows.length) { return; }
+  timers.forEach(function (t, k) {
+    var o = pipRows[k], on = (t.phase === 'running' || t.ack);
+    o.r.style.display = on ? 'flex' : 'none';
+    if (!on) { return; }
+    any = true;
+    o.n.textContent = label(t);
+    o.i.textContent = t.ack ? (t.alarmText + (t.phase === 'finished' ? ' - finished' : '')) :
+      ('Next alarm in ' + fmt(t.nextDue - now) + (t.count ? ('   |   left ' + fmt(t.start + t.count * t.intervalMs - now)) : ''));
+    o.r.className = t.ack ? 'r a' : 'r';
+    o.b.style.display = t.ack ? '' : 'none';
+  });
+  d = pip.document.getElementById('e');
+  if (d) { d.style.display = any ? 'none' : 'block'; }
+}
+function showAlerts() {
+  var box = document.getElementById('alertBox'), list = document.getElementById('abList');
+  var act = timers.filter(function (t) { return t.ack; });
+  var sig = act.map(function (t) { return t.i + ':' + t.rung + ':' + t.phase + ':' + (t.ring ? 1 : 0) + ':' + label(t); }).join('|');
+  if (sig === abSig) { return; }
+  abSig = sig;
+  list.innerHTML = '';
+  act.forEach(function (t) {
+    var row = document.createElement('div'), tx = document.createElement('div'), nm = document.createElement('div'), dt = document.createElement('div'), b = document.createElement('button');
+    row.className = 'ai'; tx.className = 'txt'; nm.className = 'nm'; dt.className = 'dt';
+    nm.textContent = label(t);
+    dt.textContent = t.alarmText + (t.phase === 'finished' ? ' (last alarm - timer finished)' : '');
+    b.type = 'button';
+    b.textContent = t.ring ? 'Silence and dismiss' : 'Dismiss';
+    b.onclick = function () { stopRing(t); tick(); };
+    tx.appendChild(nm); tx.appendChild(dt); row.appendChild(tx); row.appendChild(b);
+    list.appendChild(row);
+  });
+  box.hidden = (act.length === 0);
+}
+function tick() {
+  var now = Date.now(), ringing = null;
+  timers.forEach(function (t) {
+    try {
+      if (t.phase === 'running') { serve(t, now); }
+      serviceRing(t, now);
+      draw(t, now);
+    } catch (e) { showErr('timer ' + (t.i + 1) + ': ' + e.message); }
+    if (t.ring && !ringing) { ringing = t; }
+  });
+  try { showAlerts(); } catch (e2) { showErr('alert: ' + e2.message); }
+  try { updatePop(now); } catch (e3) { showErr('floating window: ' + e3.message); }
+  document.title = ringing ? ('Ringing: ' + label(ringing)) : (abSig ? 'Time is up' : 'Interval Alarms');
+}
+
+/* ---------- saving settings and audio files ---------- */
+function save() {
+  var a = timers.map(function (t) {
+    return { lab: t.q('.lab').value, ev: t.q('.ev').value, evu: t.q('.evu').value, tot: t.q('.tot').value,
+             totu: t.q('.totu').value, mode: t.q('.mode').value, rep: t.q('.rep').value, snd: t.q('.snd').value, cut: t.q('.cut').value };
+  });
+  try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) {}
+}
+function restore() {
+  var a;
+  try { a = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { a = null; }
+  if (!a) { return; }
+  timers.forEach(function (t, i) {
+    var o = a[i];
+    if (!o) { return; }
+    ['lab', 'ev', 'evu', 'tot', 'totu', 'mode', 'rep', 'snd', 'cut'].forEach(function (k) {
+      if (o[k] !== undefined && o[k] !== null && !((k === 'mode' || k === 'rep') && o[k] === '')) { t.q('.' + k).value = o[k]; }
+    });
+    showFile(t);
+    applyMode(t);
+  });
+}
+function applyMode(t) {
+  var endOnly = (t.q('.mode').value === 'At the end only');
+  t.q('.ev').disabled = endOnly;
+  t.q('.evu').disabled = endOnly;
+}
+function showFile(t) { t.q('.filebox').hidden = (t.q('.snd').value !== 'My audio file'); }
+function openDb(cb) {
+  try {
+    var rq = indexedDB.open('intervalAlarmsFiles', 1);
+    rq.onupgradeneeded = function () { rq.result.createObjectStore('f'); };
+    rq.onsuccess = function () { db = rq.result; cb(); };
+    rq.onerror = function () { cb(); };
+  } catch (e) { cb(); }
+}
+function putFile(i, blob, name) {
+  if (!db) { return; }
+  try { db.transaction('f', 'readwrite').objectStore('f').put({ blob: blob, name: name }, i); } catch (e) {}
+}
+function delFile(i) {
+  if (!db) { return; }
+  try { db.transaction('f', 'readwrite').objectStore('f').delete(i); } catch (e) {}
+}
+function clearFile(t) {
+  t.buffer = null;
+  t.q('.fname').textContent = 'No file chosen';
+  delFile(t.i);
+}
+function loadFiles() {
+  if (!db) { return; }
+  try {
+    db.transaction('f').objectStore('f').openCursor().onsuccess = function (ev) {
+      var cur = ev.target.result;
+      if (cur) {
+        if (timers[cur.key]) { setFile(timers[cur.key], cur.value.blob, cur.value.name, false); }
+        cur.continue();
+      }
+    };
+  } catch (e) {}
+}
+function setFile(t, blob, name, store) {
+  var c = audio(), fr;
+  if (!c) { msg(t, 'This browser cannot play sound.'); return; }
+  fr = new FileReader();
+  fr.onload = function () {
+    new Promise(function (res, rej) { c.decodeAudioData(fr.result, res, rej); }).then(function (buf) {
+      t.buffer = buf;
+      t.q('.fname').textContent = name + ' (' + Math.round(buf.duration) + ' s)';
+      if (store) { putFile(t.i, blob, name); t.q('.snd').value = 'My audio file'; }
+      showFile(t);
+      save();
+      msg(t, '');
+    }).catch(function () {
+      msg(t, 'That file could not be read as audio. Try an MP3, M4A or WAV file.');
+    });
+  };
+  fr.readAsArrayBuffer(blob);
+}
+
+/* ---------- screen wake lock ---------- */
+function wake() {
+  if (chkWake.checked && navigator.wakeLock && !wl) {
+    navigator.wakeLock.request('screen').then(function (l) {
+      wl = l;
+      l.addEventListener('release', function () { wl = null; });
+    }).catch(function () {});
+  }
+}
+
+/* ---------- building the page ---------- */
+function opts(list, sel, blank) {
+  return (blank ? '<option value=""' + (sel === '' ? ' selected' : '') + '></option>' : '') + list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + x + '</option>'; }).join('');
+}
+function addRow(i) {
+  var tr = document.createElement('tr'), t;
+  tr.innerHTML =
+    '<td><b>' + (i + 1) + '</b></td>' +
+    '<td><input type="text" class="lab" placeholder="Label"></td>' +
+    '<td><input type="number" class="num ev" min="0" step="any"> <select class="evu">' + opts(['seconds', 'minutes', 'hours'], '', true) + '</select></td>' +
+    '<td><input type="number" class="num tot" min="0" step="any"> <select class="totu">' + opts(['seconds', 'minutes', 'hours', 'days', 'No limit'], '', true) + '</select></td>' +
+    '<td><select class="mode">' + opts(['Every interval', 'At the end only'], 'At the end only', true) + '</select></td>' +
+    '<td><select class="rep">' + opts(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Until silenced'], 'Until silenced', true) + '</select></td>' +
+    '<td><select class="snd">' + opts(SOUNDS, '', true) + '</select>' +
+    '<div class="filebox" hidden><button type="button" class="pick">Choose file...</button> <button type="button" class="rmf">Clear</button> <span class="fname file">No file chosen</span><br>' +
+    '<label class="file">Stop after <input type="number" class="num cut" min="0" step="1" value="15"> s (0 = whole file)</label>' +
+    '<input type="file" class="fin" accept="audio/*" hidden></div></td>' +
+    '<td><button type="button" class="go st">Start</button> <button type="button" class="sp">Stop</button> <button type="button" class="sl">Silence</button> <button type="button" class="rs">Reset</button> <button type="button" class="ts">Test</button></td>' +
+    '<td><span class="stt s-Ready">Ready</span><div class="msg"></div></td>' +
+    '<td><progress class="pg" max="1" value="0"></progress> <span class="pc"></span></td>' +
+    '<td class="nx"></td><td class="lf"></td><td class="rg"></td>';
+  rowsEl.appendChild(tr);
+  t = { i: i, tr: tr, q: function (s) { return tr.querySelector(s); }, phase: 'ready', ring: null, buffer: null,
+        n: 0, rung: 0, missed: 0, count: 0, intervalMs: 0, start: 0, nextDue: 0 };
+  timers.push(t);
+  t.q('.st').onclick = function () { start(t); save(); };
+  t.q('.sp').onclick = function () { stopTimer(t); };
+  t.q('.sl').onclick = function () { stopRing(t); };
+  t.q('.rs').onclick = function () { resetTimer(t); tick(); };
+  t.q('.ts').onclick = function () { audio(); msg(t, ''); startRing(t, 1); };
+  t.q('.rmf').onclick = function () { clearFile(t); };
+  t.q('.pick').onclick = function () {
+    var opt = { id: 'alarmSounds', startIn: 'music', multiple: false,
+                types: [{ description: 'Audio files', accept: { 'audio/*': ['.mp3', '.m4a', '.aac', '.wav', '.aif', '.aiff', '.caf', '.ogg', '.flac'] } }] };
+    if (window.showOpenFilePicker) {
+      window.showOpenFilePicker(opt).then(function (hs) {
+        return hs[0].getFile();
+      }).then(function (f) {
+        audio();
+        setFile(t, f, f.name, true);
+      }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') { t.q('.fin').click(); }
+      });
+    } else {
+      t.q('.fin').click();
+    }
+  };
+  t.q('.fin').onchange = function () {
+    var f = t.q('.fin').files[0];
+    if (f) { audio(); setFile(t, f, f.name, true); }
+  };
+  t.q('.snd').onchange = function () { showFile(t); save(); };
+  t.q('.mode').onchange = function () { applyMode(t); save(); };
+  applyMode(t);
+  ['.lab', '.ev', '.evu', '.tot', '.totu', '.rep', '.cut'].forEach(function (k) { t.q(k).onchange = save; });
+}
+for (var i = 0; i < N; i++) { addRow(i); }
+restore();
+
+document.getElementById('startAll').onclick = function () {
+  timers.forEach(function (t) {
+    if (t.q('.ev').value !== '' || (t.q('.mode').value === 'At the end only' && t.q('.tot').value !== '')) { start(t); }
+  });
+  save();
+};
+document.getElementById('stopAll').onclick = function () { timers.forEach(stopTimer); };
+document.getElementById('popOut').onclick = function () { openPop(false); };
+document.getElementById('abAll').onclick = function () { timers.forEach(stopRing); tick(); };
+document.getElementById('silenceAll').onclick = function () { timers.forEach(stopRing); };
+document.getElementById('resetAll').onclick = function () {
+  if (!window.confirm('Reset all ten timers? The chosen sounds are kept.')) { return; }
+  timers.forEach(function (t) { resetTimer(t); });
+  tick();
+};
+document.getElementById('vol').oninput = function () {
+  vol = parseFloat(this.value);
+  if (master) { master.gain.value = vol; }
+};
+chkNote.onchange = function () {
+  if (chkNote.checked && window.Notification && Notification.permission === 'default') { Notification.requestPermission(); }
+};
+chkWake.onchange = wake;
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { wl = null; wake(); } });
+window.onbeforeunload = function () {
+  var busy = timers.some(function (t) { return t.phase === 'running' || t.ring; });
+  return busy ? 'Timers are running. Leaving this page will stop them.' : undefined;
+};
+
+/* A worker keeps time even when this tab is in the background. */
+var worker = null;
+try {
+  worker = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1);},250);'], { type: 'text/javascript' })));
+  worker.onmessage = tick;
+} catch (e) { worker = null; }
+setInterval(tick, 1000);
+if (!worker) { setInterval(tick, 250); }
+openDb(loadFiles);
+tick();
+})();
+</script>
+</body>
+</html>
