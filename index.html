@@ -43,14 +43,22 @@ tr.ring { background:#fdecea; }
 .ai .dt { color:#555; font-size:15px; }
 .ab button { font-size:16px; padding:8px 16px; }
 .abtn { margin-top:14px; text-align:right; }
+#infoBox { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; z-index:40; }
+#infoBox[hidden] { display:none; }
+.ib { background:#fff; border:3px solid #2f6fb3; border-radius:12px; padding:18px 24px; width:640px; max-width:94vw; max-height:88vh; display:flex; flex-direction:column; box-shadow:0 8px 40px rgba(0,0,0,0.4); }
+.ib h2 { margin:0 0 8px; color:#2f6fb3; font-size:24px; }
+.itxt { overflow:auto; padding-right:8px; line-height:1.45; }
+.itxt h3 { margin:14px 0 4px; font-size:16px; color:#2f6fb3; }
+.itxt ul { margin:4px 0 4px 20px; padding:0; }
+.itxt li { margin:3px 0; }
+.ib button { font-size:15px; padding:6px 16px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R24</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R25</small></h1>
 <div id="errBar" hidden></div>
-<p class="note">Up to 10 timers. Each sounds at its own interval until its total time is up. Keep this page open; a background tab is fine, but closing it stops the timers.</p>
-<p class="note">Sound can be a built-in sound or melody, or an audio file from your computer (choose "My audio file" in the Sound list; in Chrome the file window opens in your Music folder, then remembers the folder you last used). Repeat can be 1 to 10 times or Until silenced. Ring can be at every interval, or only once at the end of the total time. Floating window opens a small always-on-top window (close it with its own X; press the button again to bring it back) (Chrome and Brave) that shows your running timers and a red alert with a Dismiss button, over any other page or app; press it once after starting your timers. A big alert covers the page when an alarm goes off and stays until you dismiss it (untick Big alert on screen to turn it off). Gap between repeats sets the pause between plays of a sound (leave it blank for the automatic gap: 0.5 s, or 1.5 s for Until silenced; the page checks about four times a second, so very small gaps round up). Choosing a sound plays a short preview (up to 6 seconds; untick Preview sound when chosen to turn it off). Reset stops a timer, clears its progress, and empties Label, Every, For and the two unit boxes, sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound (and any audio file you chose). Use Clear beside Choose file to forget an audio file.</p>
 <div class="bar">
+  <button type="button" id="infoBtn">Information</button>
   <button type="button" class="go" id="startAll">Start all</button>
   <button type="button" class="stop" id="stopAll">Stop all</button>
   <button type="button" id="silenceAll">Silence all</button>
@@ -64,6 +72,52 @@ tr.ring { background:#fdecea; }
   <label><input type="checkbox" id="chkNote"> Pop-up notification</label>
   <label><input type="checkbox" id="chkWake"> Keep screen awake</label>
 </div>
+<div id="infoBox" hidden><div class="ib"><h2>How to use Interval Alarms</h2><div class="itxt">
+<p>Up to 10 timers can run at the same time. Each one sounds an alarm for you, either at regular intervals or once when its total time is up.</p>
+<h3>Setting up a timer</h3>
+<ul>
+<li><b>Label</b>: an optional name, such as Eggs. It appears on the alerts.</li>
+<li><b>Every</b>: how often to ring, in seconds, minutes or hours (at least 10 seconds). It is greyed out when Ring is set to At the end only.</li>
+<li><b>For (total time)</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
+<li><b>Ring</b>: Every interval sounds an alarm each time the Every period passes. At the end only sounds one alarm when the total time is up.</li>
+<li><b>Repeat</b>: how many times each alarm plays (1 to 10), or Until silenced, which repeats the sound until you dismiss it.</li>
+<li><b>Sound</b>: choose from the list. Choosing a sound plays a short preview.</li>
+</ul>
+<h3>Starting, stopping and resetting</h3>
+<ul>
+<li><b>Start</b> begins that timer. If a choice is missing, a message under Status says which one.</li>
+<li><b>Stop</b> ends the timer and silences it.</li>
+<li><b>Reset</b> stops the timer, clears its progress and empties Label, Every, For and the unit boxes. It sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound.</li>
+<li><b>Start all</b>, <b>Stop all</b>, <b>Reset all</b> and <b>Silence all</b> in the top bar work on every timer.</li>
+</ul>
+<h3>The columns on the right</h3>
+<ul>
+<li><b>Status</b>: Ready, Running, Ringing, Finished or Stopped.</li>
+<li><b>Progress</b> and <b>Time left</b>: how much of the total time has passed, and how much remains.</li>
+<li><b>Next alarm in</b>: the countdown to the next alarm, with the clock time.</li>
+<li><b>Rung</b>: how many alarms have sounded, for example 3 of 12. It also notes any missed alarms.</li>
+</ul>
+<h3>Choosing a sound</h3>
+<ul>
+<li><b>Built-in sounds and melodies</b> need nothing else.</li>
+<li><b>Online sound</b> lists the sound files kept in the shared sounds folder. Choose Other web address to paste a link to any sound file. Stop after cuts a long sound short.</li>
+<li><b>My audio file</b> lets you pick a song or sound from your own computer. Choose file opens your file window, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
+</ul>
+<h3>When an alarm rings</h3>
+<ul>
+<li>A <b>big alert</b> covers the page and stays until you press Dismiss. Untick Big alert on screen to turn it off.</li>
+<li>The <b>floating window</b> is a small window that stays on top of other pages and apps, showing your running timers and a red alert with a Dismiss button. It opens when you press Start, or press Floating window. It works in Chrome, Brave and Edge. Leave it in a corner of the screen. If you close it, press the button again.</li>
+<li><b>Pop-up notification</b> shows a banner on your computer for each alarm. Your browser will ask permission the first time.</li>
+<li><b>Volume</b> and <b>Gap between repeats</b> in the top bar adjust loudness and the pause between repeats. Leave the gap blank for the automatic pause.</li>
+<li><b>Keep screen awake</b> asks the browser not to dim the screen while timers run.</li>
+</ul>
+<h3>Good to know</h3>
+<ul>
+<li>Keep this page open. Another tab or app in front is fine, but closing the tab, or putting the computer to sleep, stops the timers.</li>
+<li>Your settings are saved in your own browser only. Nobody else can see them, and they do not carry over to a private window or another browser.</li>
+<li>Reload the page (Cmd+Shift+R on a Mac) if it looks out of date. The version number is beside the title.</li>
+</ul>
+</div><div class="abtn"><button type="button" class="go" id="infoClose">Close</button></div></div></div>
 <div id="alertBox" hidden><div class="ab"><h2>Time is up</h2><div id="abList"></div><div class="abtn"><button type="button" class="go" id="abAll">Dismiss all</button></div></div></div>
 <table>
 <thead><tr><th>#</th><th>Label</th><th>Every</th><th>For (total time)</th><th>Ring</th><th>Repeat</th><th>Sound</th><th>Controls</th><th>Status</th><th>Progress</th><th>Next alarm in</th><th>Time left</th><th>Rung</th></tr></thead>
@@ -696,6 +750,11 @@ document.getElementById('startAll').onclick = function () {
 };
 document.getElementById('stopAll').onclick = function () { timers.forEach(stopTimer); };
 document.getElementById('popOut').onclick = function () { openPop(false); };
+var infoBox = document.getElementById('infoBox');
+document.getElementById('infoBtn').onclick = function () { infoBox.hidden = false; };
+document.getElementById('infoClose').onclick = function () { infoBox.hidden = true; };
+infoBox.onclick = function (e) { if (e.target === infoBox) { infoBox.hidden = true; } };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { infoBox.hidden = true; } });
 document.getElementById('abAll').onclick = function () { timers.forEach(stopRing); tick(); };
 document.getElementById('silenceAll').onclick = function () { timers.forEach(stopRing); };
 document.getElementById('resetAll').onclick = function () {
