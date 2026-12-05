@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R32</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R33</small></h1>
 <div id="errBar" hidden></div>
 <script>
 window.addEventListener('error', function (e) {
@@ -119,7 +119,7 @@ window.addEventListener('error', function (e) {
 <h3>Choosing a sound</h3>
 <ul>
 <li><b>Built-in sounds and melodies</b> need nothing else.</li>
-<li><b>Spoken label</b> says the timer's label and action aloud instead of playing a tone, for example Rice. Stir. Choose the voice and speed in the top bar.</li>
+<li><b>Spoken label</b> speaks instead of playing a tone. At each interval it says only the Action text, for example Stir. When the timer is finished it says The Rice is finished, using the Label. If the Action box is empty it says Time is up. Choose the voice and speed in the top bar.</li>
 <li><b>Online sound</b> lists the sound files kept in the shared sounds folder. Choose Other web address to paste a link to any sound file. Stop after cuts a long sound short.</li>
 <li><b>My audio file</b> lets you pick a song or sound from your own computer. Choose file opens your file window, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
 </ul>
@@ -128,7 +128,7 @@ window.addEventListener('error', function (e) {
 <li>A <b>big alert</b> covers the page and stays until you press Dismiss. Untick Big alert on screen to turn it off.</li>
 <li>The <b>floating window</b> is a small window that stays on top of other pages and apps, showing your running timers and a red alert with a Dismiss button. It opens when you press Start, or press Floating window. It works in Chrome, Brave and Edge. Leave it in a corner of the screen. If you close it, press the button again.</li>
 <li><b>Pop-up notification</b> shows a banner on your computer for each alarm. Your browser will ask permission the first time.</li>
-<li><b>Speak label after sound</b> makes every alarm say the label and action after its sound.</li>
+<li><b>Speak label after sound</b> makes every alarm speak after its sound: the Action text at each interval, and The (label) is finished when the timer ends.</li>
 <li><b>Volume</b> and <b>Gap between repeats</b> in the top bar adjust loudness and the pause between repeats. Leave the gap blank for the automatic pause.</li>
 <li><b>Keep screen awake</b> asks the browser not to dim the screen while timers run.</li>
 </ul>
@@ -230,14 +230,14 @@ function schedule(name, bus, t0) {
   return 0;
 }
 /* Starts one play of the timer's sound. Returns a handle with endAt (ms) and stop(). */
-function startSound(t) {
+function startSound(t, fin) {
   var c = audio(), h = { endAt: Date.now(), fail: false, stop: function () {} };
   var name = t.q('.snd').value, dur = 0, bus, src, cut, spkTimer = null, spoken = false, spkText = '';
   if (name === '') { h.fail = true; msg(t, 'Choose a sound first.'); return h; }
   if (name === 'Spoken label') {
     if (!synth || !window.SpeechSynthesisUtterance) { h.fail = true; msg(t, 'This browser cannot speak.'); return h; }
     h.endAt = Date.now() + 60000;
-    speakNow(speakText(t), function () { h.endAt = Date.now(); });
+    speakNow(speakText(t, fin), function () { h.endAt = Date.now(); });
     h.stop = function () { try { synth.cancel(); } catch (e0) {} };
     return h;
   }
@@ -275,7 +275,7 @@ function startSound(t) {
   }
   h.endAt = Date.now() + dur * 1000 + 60;
   if (chkSpeak.checked && synth && window.SpeechSynthesisUtterance) {
-    spkText = speakText(t);
+    spkText = speakText(t, fin);
     h.endAt = Date.now() + dur * 1000 + 150 + speechMs(spkText) * 2;
     spkTimer = setTimeout(function () { spoken = true; speakNow(spkText, function () { h.endAt = Date.now(); }); }, dur * 1000 + 150);
   }
@@ -303,9 +303,9 @@ function stopRing(t) {
 var synth = null;
 try { synth = window.speechSynthesis || null; } catch (eS0) { synth = null; }
 var chkSpeak = document.getElementById('chkSpeak'), voiceSel = document.getElementById('voice'), rateEl = document.getElementById('rate');
-function speakText(t) {
+function speakText(t, fin) {
   var lab = label(t), act = t.q('.act').value.replace(/^\s+|\s+$/g, '');
-  return act ? lab + '. ' + act : lab + ' is ready';
+  return fin ? 'The ' + lab + ' is finished.' : (act || 'Time is up');
 }
 function speechMs(text) {
   var words = text.split(' ').length, r = parseFloat(rateEl.value) || 1;
@@ -356,7 +356,7 @@ function serviceRing(t, now) {
     r.nextAt = now + gapMs(r.left === Infinity ? 1500 : 500);
   }
   if (!r.cur && r.left > 0 && now >= r.nextAt) {
-    r.cur = startSound(t);
+    r.cur = startSound(t, r.fin);
     if (r.cur.fail) { r.cur = null; r.left = 0; }
   }
   if (!r.cur && r.left <= 0) { t.ring = null; }
@@ -380,7 +380,7 @@ function previewSound(t) {
 function ringNow(t) {
   var rep = t.q('.rep').value;
   var n;
-  startRing(t, rep === 'Until silenced' ? Infinity : parseInt(rep, 10));
+  startRing(t, rep === 'Until silenced' ? Infinity : parseInt(rep, 10)); t.ring.fin = (t.count > 0 && t.n + 1 >= t.count);
   t.alarmText = 'Alarm ' + t.rung + (t.count ? ' of ' + t.count : '') + ' at ' + new Date().toLocaleTimeString();
   t.action = t.q('.act').value.replace(/^\s+|\s+$/g, '');
   if (chkBig.checked) { t.ack = true; }
