@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R55</small></h1>
+<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R56</small></h1>
 
 
 
@@ -100,7 +100,7 @@ input.act { width:170px; margin-top:4px; }
 <li><b>Total Time</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
 <li><b>Ring Timing</b>: Every interval sounds an alarm each time the Interval Time passes. At the end only sounds one alarm when the total time is up.</li>
 <li><b>Ring Repeat</b>: how many times each alarm plays (1 to 10), or Until silenced, which repeats the sound until you dismiss it.</li>
-<li><b>Ring Sound</b>: choose from the list. Choosing a sound plays a short preview.</li>
+<li><b>Ring Sound</b>: choose Tones, Spoken label, Online sound or My audio file. Tones opens a second list with the simple alarm tones and melodies (Beep, Chime, Bell and so on). Choosing a sound plays a short preview.</li>
 </ul>
 <h3>Starting, stopping and resetting</h3>
 <ul>
@@ -149,7 +149,7 @@ input.act { width:170px; margin-top:4px; }
 'use strict';
 var N = 10, MIN_SEC = 10, MAX_ALARMS = 5000, STORE = 'intervalAlarms.v1';
 var UNIT = { seconds: 1, minutes: 60, hours: 3600, days: 86400 };
-var SOUNDS = ['Beep', 'Chime', 'Bell', 'Alarm clock', 'Westminster', 'Ode to Joy', 'Twinkle', 'Frere Jacques', 'Fanfare', 'Cuckoo', 'Spoken label', 'Online sound', 'My audio file'];
+var SOUNDS = ['Beep', 'Chime', 'Bell', 'Alarm clock', 'Westminster', 'Ode to Joy', 'Twinkle', 'Frere Jacques', 'Fanfare', 'Cuckoo', 'Spoken label', 'Online sound', 'My audio file'];  var TONES = SOUNDS.slice(0, 10);
 var TUNES = {
   'Westminster': [450, 'G#4:1 F#4:1 E4:1 B3:2 R:0.5 E4:1 G#4:1 F#4:1 B3:2 R:0.5 E4:1 F#4:1 G#4:1 E4:3'],
   'Ode to Joy': [380, 'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2'],
@@ -457,7 +457,7 @@ function resetTimer(t, withSound) {
   t.q('.totu').value = '';
   t.q('.mode').value = 'At the end only';
   t.q('.rep').value = 'Until silenced';
-  if (withSound) { stopPreview(); t.q('.snd').value = ''; clearFile(t); t.q('.cut').value = '15'; t.q('.wcut').value = '15'; t.q('.url').value = ''; t.webWanted = ''; t.webBuf = null; t.webBufUrl = ''; t.webBusy = ''; t.previewWhenReady = false; fillWeb(t); }  showFile(t);
+  if (withSound) { stopPreview(); t.q('.snd').value = ''; t.q('.grp').value = ''; t.q('.tone').value = ''; clearFile(t); t.q('.cut').value = '15'; t.q('.wcut').value = '15'; t.q('.url').value = ''; t.webWanted = ''; t.webBuf = null; t.webBufUrl = ''; t.webBusy = ''; t.previewWhenReady = false; fillWeb(t); }  showFile(t);
   applyMode(t);
   draw(t, Date.now());
   save();
@@ -639,7 +639,7 @@ function applyMode(t) {
   t.q('.evu').disabled = endOnly;
 }
 function showFile(t) {
-  var s = t.q('.snd').value;
+  var s = t.q('.snd').value, g; if (s !== '') { if (TONES.indexOf(s) >= 0) { t.q('.grp').value = 'Tones'; t.q('.tone').value = s; } else { t.q('.grp').value = s; } } g = t.q('.grp').value; t.q('.tonebox').hidden = (g !== 'Tones');
   t.q('.filebox').hidden = (s !== 'My audio file');
   t.q('.webbox').hidden = (s !== 'Online sound');
 }
@@ -785,7 +785,7 @@ function addRow(i) {
     '<td><input type="number" class="num tot" min="0" step="any"> <select class="totu">' + opts(['seconds', 'minutes', 'hours', 'days', 'No limit'], '', true) + '</select></td>' +
     '<td><select class="mode">' + opts(['Every interval', 'At the end only'], 'At the end only', true) + '</select></td>' +
     '<td><select class="rep">' + opts(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Until silenced'], 'Until silenced', true) + '</select></td>' +
-    '<td><select class="snd">' + opts(SOUNDS, '', true) + '</select>' +
+    '<td><select class="grp">' + opts(['Tones', 'Spoken label', 'Online sound', 'My audio file'], '', true) + '</select>' +' <div class="tonebox" style="margin-top:4px" hidden><select class="tone">' + opts(TONES, '', true) + '</select></div><select class="snd" hidden>' + opts(SOUNDS, '', true) + '</select>' +
     '<div class="filebox" hidden><button type="button" class="pick">Choose file...</button> <button type="button" class="rmf">Clear</button> <span class="fname file">No file chosen</span><br>' +
     '<label class="file">Stop after <input type="number" class="num cut" min="0" step="1" value="15"> s (0 = whole file)</label>' +
     '<input type="file" class="fin" accept="audio/*" hidden></div>' +
@@ -822,7 +822,7 @@ function addRow(i) {
     var f = t.q('.fin').files[0];
     if (f) { audio(); setFile(t, f, f.name, true); }
   };
-  t.q('.snd').onchange = function () { showFile(t); if (t.q('.snd').value === 'Online sound') { loadWeb(t); } previewSound(t); save(); };
+  t.q('.snd').onchange = function () { showFile(t); if (t.q('.snd').value === 'Online sound') { loadWeb(t); } previewSound(t); save(); };  t.q('.grp').onchange = function () { var g = t.q('.grp').value; t.q('.snd').value = (g === 'Tones') ? t.q('.tone').value : g; t.q('.snd').onchange(); };  t.q('.tone').onchange = function () { t.q('.snd').value = t.q('.tone').value; t.q('.snd').onchange(); };
   t.q('.web').onchange = function () { t.webWanted = t.q('.web').value; t.q('.url').hidden = (t.q('.web').value !== ''); loadWeb(t); previewSound(t); save(); };
   t.q('.url').onchange = function () { loadWeb(t); previewSound(t); save(); };
   t.q('.wcut').onchange = save;
