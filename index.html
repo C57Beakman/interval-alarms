@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R56</small></h1>
+<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R57</small></h1>
 
 
 
@@ -149,7 +149,7 @@ input.act { width:170px; margin-top:4px; }
 'use strict';
 var N = 10, MIN_SEC = 10, MAX_ALARMS = 5000, STORE = 'intervalAlarms.v1';
 var UNIT = { seconds: 1, minutes: 60, hours: 3600, days: 86400 };
-var SOUNDS = ['Beep', 'Chime', 'Bell', 'Alarm clock', 'Westminster', 'Ode to Joy', 'Twinkle', 'Frere Jacques', 'Fanfare', 'Cuckoo', 'Spoken label', 'Online sound', 'My audio file'];  var TONES = SOUNDS.slice(0, 10);
+var SOUNDS = ['Beep', 'Chime', 'Bell', 'Alarm clock', 'Westminster', 'Ode to Joy', 'Twinkle', 'Frere Jacques', 'Fanfare', 'Cuckoo', 'Spoken label', 'Online sound', 'My audio file'];  var TONES = SOUNDS.slice(0, 10).sort(function (a, b) { return a.localeCompare(b); });
 var TUNES = {
   'Westminster': [450, 'G#4:1 F#4:1 E4:1 B3:2 R:0.5 E4:1 G#4:1 F#4:1 B3:2 R:0.5 E4:1 F#4:1 G#4:1 E4:3'],
   'Ode to Joy': [380, 'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2'],
