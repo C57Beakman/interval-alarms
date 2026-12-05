@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R33</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R34</small></h1>
 <div id="errBar" hidden></div>
 <script>
 window.addEventListener('error', function (e) {
@@ -241,7 +241,7 @@ function startSound(t, fin) {
     h.stop = function () { try { synth.cancel(); } catch (e0) {} };
     return h;
   }
-  if (!c) { h.fail = true; msg(t, 'This browser cannot play sound.'); return h; }
+  if (!c) { h.fail = true; msg(t, 'This browser cannot play sound.'); return h; } if (c.state !== 'running') { msg(t, 'Browser audio is ' + c.state + '. Click the page once.'); }
   bus = c.createGain();
   bus.gain.value = 0.8;
   bus.connect(master);
@@ -320,7 +320,7 @@ function speakNow(text, onend) {
   vs = synth.getVoices();
   for (i = 0; i < vs.length; i++) { if (vs[i].name === voiceSel.value) { u.voice = vs[i]; } }
   u.onend = function () { if (onend) { onend(); } };
-  u.onerror = function () { if (onend) { onend(); } };
+  u.onerror = function (ev) { var er = (ev && ev.error) ? ev.error : ''; if (er && er !== 'canceled' && er !== 'interrupted') { showErr('speech error: ' + er); } if (onend) { onend(); } };
   synth.speak(u);
 }
 function fillVoices() {
@@ -357,7 +357,7 @@ function serviceRing(t, now) {
   }
   if (!r.cur && r.left > 0 && now >= r.nextAt) {
     r.cur = startSound(t, r.fin);
-    if (r.cur.fail) { r.cur = null; r.left = 0; }
+    if (r.cur.fail) { r.cur = null; r.left = 0; } else { msg(t, 'Alarm sounded at ' + new Date().toLocaleTimeString() + ' (audio ' + (ctx ? ctx.state : 'none') + ')'); }
   }
   if (!r.cur && r.left <= 0) { t.ring = null; }
 }
