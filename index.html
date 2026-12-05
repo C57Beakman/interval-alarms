@@ -38,8 +38,8 @@ tr.ring { background:#fdecea; }
 #rows tr:nth-child(even) td { background:#e3f0fb; }
 #rows tr.ring td { background:#fdecea !important; }
 .filebox { margin-top:4px; }
-#errBar { background:#c0392b; color:#fff; padding:6px 10px; margin:8px 0; border-radius:6px; font-weight:600; }
-#errBar[hidden] { display:none; }
+
+
 #alertBox { position:fixed; inset:0; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; z-index:50; }
 #alertBox[hidden] { display:none; }
 .ab { background:#fff; border:4px solid #c0392b; border-radius:12px; padding:20px 26px; min-width:380px; max-width:92vw; max-height:86vh; overflow:auto; box-shadow:0 8px 40px rgba(0,0,0,0.5); }
@@ -64,14 +64,14 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R36</small></h1>
-<div id="errBar" hidden></div>
-<script>
-window.addEventListener('error', function (e) {
-  var b = document.getElementById('errBar');
-  if (b) { b.textContent = 'Page problem (tell Claude): ' + (e.message || 'error') + (e.lineno ? ' [line ' + e.lineno + ']' : ''); b.hidden = false; }
-});
-</script>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R38</small></h1>
+
+
+
+
+
+
+
 <div class="bar">
   <button type="button" id="infoBtn">Information</button>
   <button type="button" class="go" id="startAll">Start all</button>
@@ -81,7 +81,7 @@ window.addEventListener('error', function (e) {
   <button type="button" id="popOut">Floating window</button>
   <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
   <label><input type="checkbox" id="chkSpeak"> Speak label after sound</label>
-  <label>Voice <select id="voice"></select></label> <button type="button" id="testVoice">Test voice</button> <span id="spkMsg" class="msg"></span>
+  <label>Voice <select id="voice"></select></label>
   <label>Speech speed <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"></label>
   <label>Gap between repeats <input type="number" id="gap" class="num" min="0" max="10" step="0.1" placeholder="auto"> s</label>
   <label><input type="checkbox" id="chkPrev" checked> Preview sound when chosen</label>
@@ -161,9 +161,9 @@ var TUNES = {
 var vol = 0.8, ctx = null, master = null, timers = [], db = null, wl = null;
 var rowsEl = document.getElementById('rows');
 var chkBig = document.getElementById('chkBig'), abSig = '';
-var errBar = document.getElementById('errBar');
-function showErr(m) { errBar.textContent = 'Page problem (tell Claude): ' + m; errBar.hidden = false; }
-window.addEventListener('error', function (e) { showErr((e && e.message ? e.message : 'error') + (e && e.lineno ? ' [line ' + e.lineno + ']' : '')); });
+
+function showErr(m) { }
+
 var chkNote = document.getElementById('chkNote'), chkWake = document.getElementById('chkWake');
 
 /* ---------- audio ---------- */
@@ -357,7 +357,7 @@ function serviceRing(t, now) {
   }
   if (!r.cur && r.left > 0 && now >= r.nextAt) {
     r.cur = startSound(t, r.fin);
-    if (r.cur.fail) { r.cur = null; r.left = 0; } else { msg(t, 'Alarm sounded at ' + new Date().toLocaleTimeString() + ' (audio ' + (ctx ? ctx.state : 'none') + ')'); }
+    if (r.cur.fail) { r.cur = null; r.left = 0; }
   }
   if (!r.cur && r.left <= 0) { t.ring = null; }
 }
@@ -893,7 +893,7 @@ function saveSpeech() {
   } catch (e) {}
 }
 chkSpeak.onchange = saveSpeech;
-rateEl.onchange = saveSpeech; document.getElementById('testVoice').onclick = function () { var m = document.getElementById('spkMsg'), u, vs, i; if (!synth || !window.SpeechSynthesisUtterance) { m.textContent = 'This browser has no speech.'; return; } vs = synth.getVoices(); try { if (synth.speaking || synth.pending) { synth.cancel(); } } catch (e0) {} u = new window.SpeechSynthesisUtterance('Testing. One, two, three.'); u.rate = parseFloat(rateEl.value) || 1; u.volume = 1; for (i = 0; i < vs.length; i++) { if (vs[i].name === voiceSel.value) { u.voice = vs[i]; } } m.textContent = 'Voices found: ' + vs.length + '. Asking the browser to speak...'; u.onstart = function () { m.textContent = 'Speech started (voices found: ' + vs.length + ').'; }; u.onend = function () { m.textContent = 'Speech finished. If you heard nothing, the voice output on the Mac or in the browser is the problem.'; }; u.onerror = function (e) { m.textContent = 'Speech error: ' + ((e && e.error) ? e.error : 'unknown'); }; setTimeout(function () { try { synth.resume(); } catch (e1) {} synth.speak(u); }, 250); setTimeout(function () { if (m.textContent.indexOf('Asking') >= 0) { m.textContent = 'The browser never started speaking (speaking=' + synth.speaking + ', pending=' + synth.pending + ', paused=' + synth.paused + ').'; } }, 3000); };
+rateEl.onchange = saveSpeech;
 voiceSel.onchange = function () { voiceSel.setAttribute('data-want', voiceSel.value); saveSpeech(); };
 gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', gapEl.value); } catch (e) {} };
 openDb(loadFiles);
@@ -902,11 +902,11 @@ tick();
 window.iaReady = true;
 })();
 </script>
-<script>
-if (!window.iaReady) {
-  var iaBar = document.getElementById('errBar');
-  if (iaBar) { iaBar.textContent = 'Page problem (tell Claude): the page script stopped before it finished loading.'; iaBar.hidden = false; }
-}
-</script>
+
+
+
+
+
+
 </body>
 </html>
