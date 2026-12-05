@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R47</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R48</small></h1>
 
 
 
@@ -95,10 +95,10 @@ input.act { width:170px; margin-top:4px; }
 <h3>Setting up a timer</h3>
 <ul>
 <li><b>Label</b>: an optional name, such as Eggs. It appears on the alerts.</li>
-<li><b>Action</b> (the box under Interval): what to do when the alarm sounds, such as Stir or Baste. It appears on the big alert, the floating window and the notification, and can be spoken aloud.</li>
-<li><b>Interval</b>: how often to ring, in seconds, minutes or hours (at least 10 seconds). It is greyed out when Ring is set to At the end only.</li>
-<li><b>Total</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
-<li><b>Ring</b>: Every interval sounds an alarm each time the Interval time passes. At the end only sounds one alarm when the total time is up.</li>
+<li><b>Action</b> (the box under Interval Time): what to do when the alarm sounds, such as Stir or Baste. It appears on the big alert, the floating window and the notification, and can be spoken aloud.</li>
+<li><b>Interval Time</b>: how often to ring, in seconds, minutes or hours (at least 10 seconds). It is greyed out when Ring is set to At the end only.</li>
+<li><b>Total Time</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
+<li><b>Ring</b>: Every interval sounds an alarm each time the Interval Time passes. At the end only sounds one alarm when the total time is up.</li>
 <li><b>Repeat</b>: how many times each alarm plays (1 to 10), or Until silenced, which repeats the sound until you dismiss it.</li>
 <li><b>Sound</b>: choose from the list. Choosing a sound plays a short preview.</li>
 </ul>
@@ -106,7 +106,7 @@ input.act { width:170px; margin-top:4px; }
 <ul>
 <li><b>Start</b> begins that timer. If a choice is missing, a message under Status says which one.</li>
 <li><b>Stop</b> ends the timer and silences it.</li>
-<li><b>Reset</b> stops the timer, clears its progress and empties Label, Action, Interval, Total and the unit boxes. It sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound.</li>
+<li><b>Reset</b> stops the timer, clears its progress and empties Label, Action, Interval Time, Total Time and the unit boxes. It sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound.</li>
 <li><b>Start all</b>, <b>Stop all</b>, <b>Reset all</b> and <b>Silence all</b> in the top bar work on every timer.</li>
 </ul>
 <h3>The columns on the right</h3>
@@ -141,7 +141,7 @@ input.act { width:170px; margin-top:4px; }
 </div><div class="abtn"><button type="button" class="go" id="infoClose">Close</button></div></div></div>
 <div id="alertBox" hidden><div class="ab"><h2>Time is up</h2><div id="abList"></div><div class="abtn"><button type="button" class="go" id="abAll">Dismiss all</button></div></div></div>
 <table>
-<thead><tr><th>#</th><th>Label</th><th>Interval</th><th>Total</th><th>Ring</th><th>Repeat</th><th>Sound</th><th>Controls</th><th>Status</th><th>Progress</th><th>Next alarm in</th><th>Time left</th><th>Finishes at</th></tr></thead>
+<thead><tr><th>#</th><th>Label</th><th>Interval Time</th><th>Total Time</th><th>Ring</th><th>Repeat</th><th>Sound</th><th>Controls</th><th>Status</th><th>Progress</th><th>Next alarm in</th><th>Time left</th><th>Finishes at</th></tr></thead>
 <tbody id="rows"></tbody>
 </table>
 <script>
@@ -415,7 +415,7 @@ function start(t) {
   } else {
     iv = parseFloat(t.q('.ev').value);
     if (!(iv > 0)) { msg(t, 'Enter how often to ring, for example 5 minutes.'); return false; }
-    if (t.q('.evu').value === '') { msg(t, 'Pick a unit for Interval.'); return false; }
+    if (t.q('.evu').value === '') { msg(t, 'Pick a unit for Interval Time.'); return false; }
     ims = iv * UNIT[t.q('.evu').value] * 1000;
     if (ims < MIN_SEC * 1000) { msg(t, 'Alarms must be at least ' + MIN_SEC + ' seconds apart.'); return false; }
     if (totu === '') { msg(t, 'Pick a unit for the total time, or No limit.'); return false; }
