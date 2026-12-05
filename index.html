@@ -46,7 +46,7 @@ tr.ring { background:#fdecea; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R22</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R23</small></h1>
 <div id="errBar" hidden></div>
 <p class="note">Up to 10 timers. Each sounds at its own interval until its total time is up. Keep this page open; a background tab is fine, but closing it stops the timers.</p>
 <p class="note">Sound can be a built-in sound or melody, or an audio file from your computer (choose "My audio file" in the Sound list; in Chrome the file window opens in your Music folder, then remembers the folder you last used). Repeat can be 1 to 10 times or Until silenced. Ring can be at every interval, or only once at the end of the total time. Floating window opens a small always-on-top window (close it with its own X; press the button again to bring it back) (Chrome and Brave) that shows your running timers and a red alert with a Dismiss button, over any other page or app; press it once after starting your timers. A big alert covers the page when an alarm goes off and stays until you dismiss it (untick Big alert on screen to turn it off). Gap between repeats sets the pause between plays of a sound (leave it blank for the automatic gap: 0.5 s, or 1.5 s for Until silenced; the page checks about four times a second, so very small gaps round up). Reset stops a timer, clears its progress, and empties Label, Every, For and the two unit boxes, sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound (and any audio file you chose). Use Clear beside Choose file to forget an audio file.</p>
@@ -626,7 +626,7 @@ function addRow(i) {
     '<label class="file">Stop after <input type="number" class="num cut" min="0" step="1" value="15"> s (0 = whole file)</label>' +
     '<input type="file" class="fin" accept="audio/*" hidden></div>' +
     '<div class="webbox" hidden><select class="web"></select> <input type="text" class="url" placeholder="https://.../sound.mp3" hidden><div class="wmsg file"></div><label class="file">Stop after <input type="number" class="num wcut" min="0" step="1" value="15"> s (0 = whole sound)</label></div></td>' +
-    '<td><button type="button" class="go st">Start</button> <button type="button" class="sp">Stop</button> <button type="button" class="sl">Silence</button> <button type="button" class="rs">Reset</button> <button type="button" class="ts">Test</button></td>' +
+    '<td><button type="button" class="go st">Start</button> <button type="button" class="sp">Stop</button> <button type="button" class="rs">Reset</button></td>' +
     '<td><span class="stt s-Ready">Ready</span><div class="msg"></div></td>' +
     '<td><progress class="pg" max="1" value="0"></progress> <span class="pc"></span></td>' +
     '<td class="nx"></td><td class="lf"></td><td class="rg"></td>';
@@ -636,9 +636,7 @@ function addRow(i) {
   timers.push(t);
   t.q('.st').onclick = function () { start(t); save(); };
   t.q('.sp').onclick = function () { stopTimer(t); };
-  t.q('.sl').onclick = function () { stopRing(t); };
   t.q('.rs').onclick = function () { resetTimer(t); tick(); };
-  t.q('.ts').onclick = function () { audio(); msg(t, ''); startRing(t, 1); };
   t.q('.rmf').onclick = function () { clearFile(t); };
   t.q('.pick').onclick = function () {
     var opt = { id: 'alarmSounds', startIn: 'music', multiple: false,
