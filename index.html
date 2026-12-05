@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R40</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R41</small></h1>
 
 
 
@@ -331,7 +331,7 @@ function fillVoices() {
   o.value = '';
   o.textContent = 'Default voice';
   voiceSel.appendChild(o);
-  for (i = 0; i < vs.length; i++) { if (!/^en[-_](US|GB)$/i.test(vs[i].lang || '') || /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Fred|Good News|Hysterical|Jester|Junior|Kathy|Organ|Pipe Organ|Princess|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox)( |$)/i.test(vs[i].name || '')) { continue; }
+  for (i = 0; i < vs.length; i++) { if (!/^en[-_](US|GB)$/i.test(vs[i].lang || '') || /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Fred|Good News|Grandma|Grandpa|Hysterical|Jester|Junior|Kathy|Organ|Pipe Organ|Princess|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox)( |$)/i.test(vs[i].name || '')) { continue; }
     o = document.createElement('option');
     o.value = vs[i].name;
     o.textContent = vs[i].name + ' (' + vs[i].lang + ')';
