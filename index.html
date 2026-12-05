@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R35</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R36</small></h1>
 <div id="errBar" hidden></div>
 <script>
 window.addEventListener('error', function (e) {
@@ -321,7 +321,7 @@ function speakNow(text, onend) {
   for (i = 0; i < vs.length; i++) { if (vs[i].name === voiceSel.value) { u.voice = vs[i]; } }
   u.onend = function () { if (onend) { onend(); } };
   u.onerror = function (ev) { var er = (ev && ev.error) ? ev.error : ''; if (er && er !== 'canceled' && er !== 'interrupted') { showErr('speech error: ' + er); } if (onend) { onend(); } };
-  try { if (synth.paused) { synth.resume(); } } catch (eR) {} synth.speak(u);
+  setTimeout(function () { try { if (synth.paused) { synth.resume(); } } catch (eR) {} synth.speak(u); }, 150);
 }
 function fillVoices() {
   var vs = synth ? synth.getVoices() : [], cur = voiceSel.value, i, o;
@@ -893,7 +893,7 @@ function saveSpeech() {
   } catch (e) {}
 }
 chkSpeak.onchange = saveSpeech;
-rateEl.onchange = saveSpeech; document.getElementById('testVoice').onclick = function () { var m = document.getElementById('spkMsg'), u, vs, i; if (!synth || !window.SpeechSynthesisUtterance) { m.textContent = 'This browser has no speech.'; return; } vs = synth.getVoices(); try { synth.cancel(); synth.resume(); } catch (e0) {} u = new window.SpeechSynthesisUtterance('Testing. One, two, three.'); u.rate = parseFloat(rateEl.value) || 1; u.volume = 1; for (i = 0; i < vs.length; i++) { if (vs[i].name === voiceSel.value) { u.voice = vs[i]; } } m.textContent = 'Voices found: ' + vs.length + '. Asking the browser to speak...'; u.onstart = function () { m.textContent = 'Speech started (voices found: ' + vs.length + ').'; }; u.onend = function () { m.textContent = 'Speech finished. If you heard nothing, the voice output on the Mac or in the browser is the problem.'; }; u.onerror = function (e) { m.textContent = 'Speech error: ' + ((e && e.error) ? e.error : 'unknown'); }; synth.speak(u); setTimeout(function () { if (m.textContent.indexOf('Asking') >= 0) { m.textContent = 'The browser never started speaking (speaking=' + synth.speaking + ', pending=' + synth.pending + ', paused=' + synth.paused + ').'; } }, 3000); };
+rateEl.onchange = saveSpeech; document.getElementById('testVoice').onclick = function () { var m = document.getElementById('spkMsg'), u, vs, i; if (!synth || !window.SpeechSynthesisUtterance) { m.textContent = 'This browser has no speech.'; return; } vs = synth.getVoices(); try { if (synth.speaking || synth.pending) { synth.cancel(); } } catch (e0) {} u = new window.SpeechSynthesisUtterance('Testing. One, two, three.'); u.rate = parseFloat(rateEl.value) || 1; u.volume = 1; for (i = 0; i < vs.length; i++) { if (vs[i].name === voiceSel.value) { u.voice = vs[i]; } } m.textContent = 'Voices found: ' + vs.length + '. Asking the browser to speak...'; u.onstart = function () { m.textContent = 'Speech started (voices found: ' + vs.length + ').'; }; u.onend = function () { m.textContent = 'Speech finished. If you heard nothing, the voice output on the Mac or in the browser is the problem.'; }; u.onerror = function (e) { m.textContent = 'Speech error: ' + ((e && e.error) ? e.error : 'unknown'); }; setTimeout(function () { try { synth.resume(); } catch (e1) {} synth.speak(u); }, 250); setTimeout(function () { if (m.textContent.indexOf('Asking') >= 0) { m.textContent = 'The browser never started speaking (speaking=' + synth.speaking + ', pending=' + synth.pending + ', paused=' + synth.paused + ').'; } }, 3000); };
 voiceSel.onchange = function () { voiceSel.setAttribute('data-want', voiceSel.value); saveSpeech(); };
 gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', gapEl.value); } catch (e) {} };
 openDb(loadFiles);
