@@ -64,8 +64,14 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R31</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R32</small></h1>
 <div id="errBar" hidden></div>
+<script>
+window.addEventListener('error', function (e) {
+  var b = document.getElementById('errBar');
+  if (b) { b.textContent = 'Page problem (tell Claude): ' + (e.message || 'error') + (e.lineno ? ' [line ' + e.lineno + ']' : ''); b.hidden = false; }
+});
+</script>
 <div class="bar">
   <button type="button" id="infoBtn">Information</button>
   <button type="button" class="go" id="startAll">Start all</button>
@@ -294,7 +300,8 @@ function stopRing(t) {
     t.ring = null;
   }
 }
-var synth = window.speechSynthesis || null;
+var synth = null;
+try { synth = window.speechSynthesis || null; } catch (eS0) { synth = null; }
 var chkSpeak = document.getElementById('chkSpeak'), voiceSel = document.getElementById('voice'), rateEl = document.getElementById('rate');
 function speakText(t) {
   var lab = label(t), act = t.q('.act').value.replace(/^\s+|\s+$/g, '');
@@ -874,8 +881,10 @@ try {
   rateEl.value = localStorage.getItem('intervalAlarms.rate') || '1';
   voiceSel.setAttribute('data-want', localStorage.getItem('intervalAlarms.voice') || '');
 } catch (e) {}
-fillVoices();
-if (synth) { synth.onvoiceschanged = fillVoices; } else { chkSpeak.disabled = true; voiceSel.disabled = true; rateEl.disabled = true; }
+try {
+  fillVoices();
+  if (synth) { synth.onvoiceschanged = fillVoices; } else { chkSpeak.disabled = true; voiceSel.disabled = true; rateEl.disabled = true; }
+} catch (eS1) { showErr('speech: ' + eS1.message); }
 function saveSpeech() {
   try {
     localStorage.setItem('intervalAlarms.speak', chkSpeak.checked ? '1' : '0');
@@ -890,7 +899,14 @@ gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', 
 openDb(loadFiles);
 loadWebList();
 tick();
+window.iaReady = true;
 })();
+</script>
+<script>
+if (!window.iaReady) {
+  var iaBar = document.getElementById('errBar');
+  if (iaBar) { iaBar.textContent = 'Page problem (tell Claude): the page script stopped before it finished loading.'; iaBar.hidden = false; }
+}
 </script>
 </body>
 </html>
