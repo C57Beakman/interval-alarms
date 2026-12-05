@@ -50,6 +50,8 @@ tr.ring { background:#fdecea; }
 .ai .dt { color:#555; font-size:15px; }
 .ab button { font-size:16px; padding:8px 16px; }
 .abtn { margin-top:14px; text-align:right; }
+.ai .ac { font-size:22px; font-weight:700; color:#c0392b; }
+input.act { width:170px; margin-top:4px; }
 #infoBox { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; z-index:40; }
 #infoBox[hidden] { display:none; }
 .ib { background:#fff; border:3px solid #2f6fb3; border-radius:12px; padding:18px 24px; width:640px; max-width:94vw; max-height:88vh; display:flex; flex-direction:column; box-shadow:0 8px 40px rgba(0,0,0,0.4); }
@@ -62,7 +64,7 @@ tr.ring { background:#fdecea; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R29</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R31</small></h1>
 <div id="errBar" hidden></div>
 <div class="bar">
   <button type="button" id="infoBtn">Information</button>
@@ -72,6 +74,9 @@ tr.ring { background:#fdecea; }
   <button type="button" id="resetAll">Reset all</button>
   <button type="button" id="popOut">Floating window</button>
   <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
+  <label><input type="checkbox" id="chkSpeak"> Speak label after sound</label>
+  <label>Voice <select id="voice"></select></label>
+  <label>Speech speed <input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"></label>
   <label>Gap between repeats <input type="number" id="gap" class="num" min="0" max="10" step="0.1" placeholder="auto"> s</label>
   <label><input type="checkbox" id="chkPrev" checked> Preview sound when chosen</label>
   <label><input type="checkbox" id="chkAutoPop" checked> Open floating window on Start</label>
@@ -84,9 +89,10 @@ tr.ring { background:#fdecea; }
 <h3>Setting up a timer</h3>
 <ul>
 <li><b>Label</b>: an optional name, such as Eggs. It appears on the alerts.</li>
-<li><b>Every</b>: how often to ring, in seconds, minutes or hours (at least 10 seconds). It is greyed out when Ring is set to At the end only.</li>
-<li><b>For (total time)</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
-<li><b>Ring</b>: Every interval sounds an alarm each time the Every period passes. At the end only sounds one alarm when the total time is up.</li>
+<li><b>Action</b> (the box under Interval): what to do when the alarm sounds, such as Stir or Baste. It appears on the big alert, the floating window and the notification, and can be spoken aloud.</li>
+<li><b>Interval</b>: how often to ring, in seconds, minutes or hours (at least 10 seconds). It is greyed out when Ring is set to At the end only.</li>
+<li><b>Total</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
+<li><b>Ring</b>: Every interval sounds an alarm each time the Interval time passes. At the end only sounds one alarm when the total time is up.</li>
 <li><b>Repeat</b>: how many times each alarm plays (1 to 10), or Until silenced, which repeats the sound until you dismiss it.</li>
 <li><b>Sound</b>: choose from the list. Choosing a sound plays a short preview.</li>
 </ul>
@@ -94,7 +100,7 @@ tr.ring { background:#fdecea; }
 <ul>
 <li><b>Start</b> begins that timer. If a choice is missing, a message under Status says which one.</li>
 <li><b>Stop</b> ends the timer and silences it.</li>
-<li><b>Reset</b> stops the timer, clears its progress and empties Label, Every, For and the unit boxes. It sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound.</li>
+<li><b>Reset</b> stops the timer, clears its progress and empties Label, Action, Interval, Total and the unit boxes. It sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound.</li>
 <li><b>Start all</b>, <b>Stop all</b>, <b>Reset all</b> and <b>Silence all</b> in the top bar work on every timer.</li>
 </ul>
 <h3>The columns on the right</h3>
@@ -102,11 +108,12 @@ tr.ring { background:#fdecea; }
 <li><b>Status</b>: Ready, Running, Ringing, Finished or Stopped.</li>
 <li><b>Progress</b> and <b>Time left</b>: how much of the total time has passed, and how much remains.</li>
 <li><b>Next alarm in</b>: the countdown to the next alarm, with the clock time.</li>
-<li><b>Rung</b>: how many alarms have sounded, for example 3 of 12. It also notes any missed alarms.</li>
+<li><b>Finishes at</b>: the clock time of the timer's last alarm, shown while it runs. It reads No end when the timer has no limit.</li>
 </ul>
 <h3>Choosing a sound</h3>
 <ul>
 <li><b>Built-in sounds and melodies</b> need nothing else.</li>
+<li><b>Spoken label</b> says the timer's label and action aloud instead of playing a tone, for example Rice. Stir. Choose the voice and speed in the top bar.</li>
 <li><b>Online sound</b> lists the sound files kept in the shared sounds folder. Choose Other web address to paste a link to any sound file. Stop after cuts a long sound short.</li>
 <li><b>My audio file</b> lets you pick a song or sound from your own computer. Choose file opens your file window, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
 </ul>
@@ -115,6 +122,7 @@ tr.ring { background:#fdecea; }
 <li>A <b>big alert</b> covers the page and stays until you press Dismiss. Untick Big alert on screen to turn it off.</li>
 <li>The <b>floating window</b> is a small window that stays on top of other pages and apps, showing your running timers and a red alert with a Dismiss button. It opens when you press Start, or press Floating window. It works in Chrome, Brave and Edge. Leave it in a corner of the screen. If you close it, press the button again.</li>
 <li><b>Pop-up notification</b> shows a banner on your computer for each alarm. Your browser will ask permission the first time.</li>
+<li><b>Speak label after sound</b> makes every alarm say the label and action after its sound.</li>
 <li><b>Volume</b> and <b>Gap between repeats</b> in the top bar adjust loudness and the pause between repeats. Leave the gap blank for the automatic pause.</li>
 <li><b>Keep screen awake</b> asks the browser not to dim the screen while timers run.</li>
 </ul>
@@ -127,7 +135,7 @@ tr.ring { background:#fdecea; }
 </div><div class="abtn"><button type="button" class="go" id="infoClose">Close</button></div></div></div>
 <div id="alertBox" hidden><div class="ab"><h2>Time is up</h2><div id="abList"></div><div class="abtn"><button type="button" class="go" id="abAll">Dismiss all</button></div></div></div>
 <table>
-<thead><tr><th>#</th><th>Label</th><th>Every</th><th>For (total time)</th><th>Ring</th><th>Repeat</th><th>Sound</th><th>Controls</th><th>Status</th><th>Progress</th><th>Next alarm in</th><th>Time left</th><th>Rung</th></tr></thead>
+<thead><tr><th>#</th><th>Label</th><th>Interval</th><th>Total</th><th>Ring</th><th>Repeat</th><th>Sound</th><th>Controls</th><th>Status</th><th>Progress</th><th>Next alarm in</th><th>Time left</th><th>Finishes at</th></tr></thead>
 <tbody id="rows"></tbody>
 </table>
 <script>
@@ -135,7 +143,7 @@ tr.ring { background:#fdecea; }
 'use strict';
 var N = 10, MIN_SEC = 10, MAX_ALARMS = 5000, STORE = 'intervalAlarms.v1';
 var UNIT = { seconds: 1, minutes: 60, hours: 3600, days: 86400 };
-var SOUNDS = ['Beep', 'Chime', 'Bell', 'Alarm clock', 'Westminster', 'Ode to Joy', 'Twinkle', 'Frere Jacques', 'Fanfare', 'Cuckoo', 'Online sound', 'My audio file'];
+var SOUNDS = ['Beep', 'Chime', 'Bell', 'Alarm clock', 'Westminster', 'Ode to Joy', 'Twinkle', 'Frere Jacques', 'Fanfare', 'Cuckoo', 'Spoken label', 'Online sound', 'My audio file'];
 var TUNES = {
   'Westminster': [450, 'G#4:1 F#4:1 E4:1 B3:2 R:0.5 E4:1 G#4:1 F#4:1 B3:2 R:0.5 E4:1 F#4:1 G#4:1 E4:3'],
   'Ode to Joy': [380, 'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2'],
@@ -218,8 +226,15 @@ function schedule(name, bus, t0) {
 /* Starts one play of the timer's sound. Returns a handle with endAt (ms) and stop(). */
 function startSound(t) {
   var c = audio(), h = { endAt: Date.now(), fail: false, stop: function () {} };
-  var name = t.q('.snd').value, dur = 0, bus, src, cut;
+  var name = t.q('.snd').value, dur = 0, bus, src, cut, spkTimer = null, spoken = false, spkText = '';
   if (name === '') { h.fail = true; msg(t, 'Choose a sound first.'); return h; }
+  if (name === 'Spoken label') {
+    if (!synth || !window.SpeechSynthesisUtterance) { h.fail = true; msg(t, 'This browser cannot speak.'); return h; }
+    h.endAt = Date.now() + 60000;
+    speakNow(speakText(t), function () { h.endAt = Date.now(); });
+    h.stop = function () { try { synth.cancel(); } catch (e0) {} };
+    return h;
+  }
   if (!c) { h.fail = true; msg(t, 'This browser cannot play sound.'); return h; }
   bus = c.createGain();
   bus.gain.value = 0.8;
@@ -253,7 +268,13 @@ function startSound(t) {
     dur = schedule(name, bus, c.currentTime + 0.02);
   }
   h.endAt = Date.now() + dur * 1000 + 60;
+  if (chkSpeak.checked && synth && window.SpeechSynthesisUtterance) {
+    spkText = speakText(t);
+    h.endAt = Date.now() + dur * 1000 + 150 + speechMs(spkText) * 2;
+    spkTimer = setTimeout(function () { spoken = true; speakNow(spkText, function () { h.endAt = Date.now(); }); }, dur * 1000 + 150);
+  }
   h.stop = function () {
+    try { if (spkTimer) { clearTimeout(spkTimer); } if (spoken) { synth.cancel(); } } catch (e4) {}
     try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(0, c.currentTime, 0.01); } catch (e) {}
     try { if (h.src) { h.src.stop(); } } catch (e2) {}
     setTimeout(function () { try { bus.disconnect(); } catch (e3) {} }, 300);
@@ -272,6 +293,45 @@ function stopRing(t) {
     if (t.ring.cur) { t.ring.cur.stop(); }
     t.ring = null;
   }
+}
+var synth = window.speechSynthesis || null;
+var chkSpeak = document.getElementById('chkSpeak'), voiceSel = document.getElementById('voice'), rateEl = document.getElementById('rate');
+function speakText(t) {
+  var lab = label(t), act = t.q('.act').value.replace(/^\s+|\s+$/g, '');
+  return act ? lab + '. ' + act : lab + ' is ready';
+}
+function speechMs(text) {
+  var words = text.split(' ').length, r = parseFloat(rateEl.value) || 1;
+  return (700 + 420 * words) / r;
+}
+function speakNow(text, onend) {
+  var u, vs, i;
+  if (!synth || !window.SpeechSynthesisUtterance) { if (onend) { onend(); } return; }
+  u = new window.SpeechSynthesisUtterance(text);
+  u.rate = parseFloat(rateEl.value) || 1;
+  u.volume = vol;
+  vs = synth.getVoices();
+  for (i = 0; i < vs.length; i++) { if (vs[i].name === voiceSel.value) { u.voice = vs[i]; } }
+  u.onend = function () { if (onend) { onend(); } };
+  u.onerror = function () { if (onend) { onend(); } };
+  synth.speak(u);
+}
+function fillVoices() {
+  var vs = synth ? synth.getVoices() : [], cur = voiceSel.value, i, o;
+  if (cur === '' && voiceSel.getAttribute('data-want')) { cur = voiceSel.getAttribute('data-want'); }
+  voiceSel.innerHTML = '';
+  o = document.createElement('option');
+  o.value = '';
+  o.textContent = 'Default voice';
+  voiceSel.appendChild(o);
+  for (i = 0; i < vs.length; i++) {
+    o = document.createElement('option');
+    o.value = vs[i].name;
+    o.textContent = vs[i].name + ' (' + vs[i].lang + ')';
+    voiceSel.appendChild(o);
+  }
+  voiceSel.value = cur;
+  if (voiceSel.value !== cur) { voiceSel.value = ''; }
 }
 var gapEl = document.getElementById('gap');
 function gapMs(def) {
@@ -315,10 +375,11 @@ function ringNow(t) {
   var n;
   startRing(t, rep === 'Until silenced' ? Infinity : parseInt(rep, 10));
   t.alarmText = 'Alarm ' + t.rung + (t.count ? ' of ' + t.count : '') + ' at ' + new Date().toLocaleTimeString();
+  t.action = t.q('.act').value.replace(/^\s+|\s+$/g, '');
   if (chkBig.checked) { t.ack = true; }
   if (chkNote.checked && window.Notification && Notification.permission === 'granted') {
     try {
-      n = new Notification(label(t) + ' - time is up', { body: t.alarmText, tag: 'ia' + t.i, requireInteraction: true });
+      n = new Notification(label(t) + ' - ' + (t.action || 'time is up'), { body: t.alarmText, tag: 'ia' + t.i, requireInteraction: true });
       n.onclick = function () { window.focus(); n.close(); };
     } catch (e) {}
   }
@@ -347,7 +408,7 @@ function start(t) {
   } else {
     iv = parseFloat(t.q('.ev').value);
     if (!(iv > 0)) { msg(t, 'Enter how often to ring, for example 5 minutes.'); return false; }
-    if (t.q('.evu').value === '') { msg(t, 'Pick a unit for Every.'); return false; }
+    if (t.q('.evu').value === '') { msg(t, 'Pick a unit for Interval.'); return false; }
     ims = iv * UNIT[t.q('.evu').value] * 1000;
     if (ims < MIN_SEC * 1000) { msg(t, 'Alarms must be at least ' + MIN_SEC + ' seconds apart.'); return false; }
     if (totu === '') { msg(t, 'Pick a unit for the total time, or No limit.'); return false; }
@@ -382,6 +443,7 @@ function resetTimer(t) {
   t.n = 0; t.rung = 0; t.missed = 0; t.count = 0;
   msg(t, '');
   t.q('.lab').value = '';
+  t.q('.act').value = '';
   t.q('.ev').value = '';
   t.q('.tot').value = '';
   t.q('.evu').value = '';
@@ -407,6 +469,11 @@ function fmt(ms) {
   return h + ':' + (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x;
 }
 var NAMES = { ready: 'Ready', running: 'Running', finished: 'Finished', stopped: 'Stopped' };
+function endText(t) {
+  var d = new Date(t.start + t.count * t.intervalMs), s = d.toLocaleTimeString();
+  if (d.toDateString() !== new Date().toDateString()) { s = d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + s; }
+  return s;
+}
 function paintRow(t) {
   var bg = t.ring ? '#fdecea' : ((t.i % 2) ? '#d9eaf9' : '#ffffff'), k, cells;
   if (t.bg === bg) { return; }
@@ -422,7 +489,7 @@ function draw(t, now) {
   s.className = 'stt s-' + st;
   t.tr.className = t.ring ? 'ring' : '';
   paintRow(t);
-  t.q('.rg').textContent = live ? (t.rung + (t.count ? ' of ' + t.count : '') + (t.missed ? ', ' + t.missed + ' missed' : '')) : '';
+  t.q('.rg').textContent = live ? (t.count > 0 ? endText(t) : 'No end') : '';
   if (live && t.count > 0) {
     p = t.phase === 'finished' ? 1 : Math.min(1, (now - t.start) / (t.count * t.intervalMs));
     t.q('.pg').value = p;
@@ -489,7 +556,7 @@ function updatePop(now) {
     o.r.style.display = on ? 'flex' : 'none';
     if (!on) { return; }
     any = true;
-    o.n.textContent = label(t);
+    o.n.textContent = label(t) + (t.ack && t.action ? ' - ' + t.action : '');
     o.i.textContent = t.ack ? (t.alarmText + (t.phase === 'finished' ? ' - finished' : '')) :
       ('Next alarm in ' + fmt(t.nextDue - now) + (t.count ? ('   |   left ' + fmt(t.start + t.count * t.intervalMs - now)) : ''));
     o.r.className = t.ack ? 'r a' : 'r';
@@ -501,19 +568,21 @@ function updatePop(now) {
 function showAlerts() {
   var box = document.getElementById('alertBox'), list = document.getElementById('abList');
   var act = timers.filter(function (t) { return t.ack; });
-  var sig = act.map(function (t) { return t.i + ':' + t.rung + ':' + t.phase + ':' + (t.ring ? 1 : 0) + ':' + label(t); }).join('|');
+  var sig = act.map(function (t) { return t.i + ':' + t.rung + ':' + t.phase + ':' + (t.ring ? 1 : 0) + ':' + label(t) + ':' + (t.action || ''); }).join('|');
   if (sig === abSig) { return; }
   abSig = sig;
   list.innerHTML = '';
   act.forEach(function (t) {
-    var row = document.createElement('div'), tx = document.createElement('div'), nm = document.createElement('div'), dt = document.createElement('div'), b = document.createElement('button');
+    var ac, row = document.createElement('div'), tx = document.createElement('div'), nm = document.createElement('div'), dt = document.createElement('div'), b = document.createElement('button');
     row.className = 'ai'; tx.className = 'txt'; nm.className = 'nm'; dt.className = 'dt';
     nm.textContent = label(t);
     dt.textContent = t.alarmText + (t.phase === 'finished' ? ' (last alarm - timer finished)' : '');
     b.type = 'button';
     b.textContent = t.ring ? 'Silence and dismiss' : 'Dismiss';
     b.onclick = function () { stopRing(t); tick(); };
-    tx.appendChild(nm); tx.appendChild(dt); row.appendChild(tx); row.appendChild(b);
+    tx.appendChild(nm);
+    if (t.action) { ac = document.createElement('div'); ac.className = 'ac'; ac.textContent = t.action; tx.appendChild(ac); }
+    tx.appendChild(dt); row.appendChild(tx); row.appendChild(b);
     list.appendChild(row);
   });
   box.hidden = (act.length === 0);
@@ -537,7 +606,7 @@ function tick() {
 function save() {
   var a = timers.map(function (t) {
     return { lab: t.q('.lab').value, ev: t.q('.ev').value, evu: t.q('.evu').value, tot: t.q('.tot').value,
-             totu: t.q('.totu').value, mode: t.q('.mode').value, rep: t.q('.rep').value, snd: t.q('.snd').value, cut: t.q('.cut').value,
+             totu: t.q('.totu').value, mode: t.q('.mode').value, rep: t.q('.rep').value, snd: t.q('.snd').value, cut: t.q('.cut').value, act: t.q('.act').value,
              web: t.q('.web').value, url: t.q('.url').value, wcut: t.q('.wcut').value };
   });
   try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) {}
@@ -550,7 +619,7 @@ function restore() {
     var o = a[i];
     if (!o) { return; }
     if (o.web !== undefined && o.web !== null) { t.webWanted = o.web; }
-    ['lab', 'ev', 'evu', 'tot', 'totu', 'mode', 'rep', 'snd', 'cut', 'url', 'wcut'].forEach(function (k) {
+    ['lab', 'ev', 'evu', 'tot', 'totu', 'mode', 'rep', 'snd', 'cut', 'url', 'wcut', 'act'].forEach(function (k) {
       if (o[k] !== undefined && o[k] !== null && !((k === 'mode' || k === 'rep') && o[k] === '')) { t.q('.' + k).value = o[k]; }
     });
     showFile(t);
@@ -705,7 +774,7 @@ function addRow(i) {
   tr.innerHTML =
     '<td><b>' + (i + 1) + '</b></td>' +
     '<td><input type="text" class="lab" placeholder="Label"></td>' +
-    '<td><input type="number" class="num ev" min="0" step="any"> <select class="evu">' + opts(['seconds', 'minutes', 'hours'], '', true) + '</select></td>' +
+    '<td><input type="number" class="num ev" min="0" step="any"> <select class="evu">' + opts(['seconds', 'minutes', 'hours'], '', true) + '</select><br><input type="text" class="act" placeholder="Action, e.g. Stir"></td>' +
     '<td><input type="number" class="num tot" min="0" step="any"> <select class="totu">' + opts(['seconds', 'minutes', 'hours', 'days', 'No limit'], '', true) + '</select></td>' +
     '<td><select class="mode">' + opts(['Every interval', 'At the end only'], 'At the end only', true) + '</select></td>' +
     '<td><select class="rep">' + opts(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Until silenced'], 'Until silenced', true) + '</select></td>' +
@@ -752,7 +821,7 @@ function addRow(i) {
   t.q('.wcut').onchange = save;
   t.q('.mode').onchange = function () { applyMode(t); save(); };
   applyMode(t);
-  ['.lab', '.ev', '.evu', '.tot', '.totu', '.rep', '.cut'].forEach(function (k) { t.q(k).onchange = save; });
+  ['.lab', '.act', '.ev', '.evu', '.tot', '.totu', '.rep', '.cut'].forEach(function (k) { t.q(k).onchange = save; });
 }
 for (var i = 0; i < N; i++) { addRow(i); }
 restore();
@@ -800,6 +869,23 @@ try {
 setInterval(tick, 1000);
 if (!worker) { setInterval(tick, 250); }
 try { gapEl.value = localStorage.getItem('intervalAlarms.gap') || ''; } catch (e) {}
+try {
+  chkSpeak.checked = (localStorage.getItem('intervalAlarms.speak') === '1');
+  rateEl.value = localStorage.getItem('intervalAlarms.rate') || '1';
+  voiceSel.setAttribute('data-want', localStorage.getItem('intervalAlarms.voice') || '');
+} catch (e) {}
+fillVoices();
+if (synth) { synth.onvoiceschanged = fillVoices; } else { chkSpeak.disabled = true; voiceSel.disabled = true; rateEl.disabled = true; }
+function saveSpeech() {
+  try {
+    localStorage.setItem('intervalAlarms.speak', chkSpeak.checked ? '1' : '0');
+    localStorage.setItem('intervalAlarms.rate', rateEl.value);
+    localStorage.setItem('intervalAlarms.voice', voiceSel.value);
+  } catch (e) {}
+}
+chkSpeak.onchange = saveSpeech;
+rateEl.onchange = saveSpeech;
+voiceSel.onchange = function () { voiceSel.setAttribute('data-want', voiceSel.value); saveSpeech(); };
 gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', gapEl.value); } catch (e) {} };
 openDb(loadFiles);
 loadWebList();
