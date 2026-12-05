@@ -62,7 +62,7 @@ tr.ring { background:#fdecea; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R28</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R29</small></h1>
 <div id="errBar" hidden></div>
 <div class="bar">
   <button type="button" id="infoBtn">Information</button>
@@ -407,6 +407,13 @@ function fmt(ms) {
   return h + ':' + (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x;
 }
 var NAMES = { ready: 'Ready', running: 'Running', finished: 'Finished', stopped: 'Stopped' };
+function paintRow(t) {
+  var bg = t.ring ? '#fdecea' : ((t.i % 2) ? '#d9eaf9' : '#ffffff'), k, cells;
+  if (t.bg === bg) { return; }
+  t.bg = bg;
+  cells = t.tr.children;
+  for (k = 0; k < cells.length; k++) { cells[k].style.backgroundColor = bg; }
+}
 function draw(t, now) {
   var st = t.ring ? 'Ringing' : NAMES[t.phase];
   var live = (t.phase === 'running' || t.phase === 'finished');
@@ -414,6 +421,7 @@ function draw(t, now) {
   s.textContent = st;
   s.className = 'stt s-' + st;
   t.tr.className = t.ring ? 'ring' : '';
+  paintRow(t);
   t.q('.rg').textContent = live ? (t.rung + (t.count ? ' of ' + t.count : '') + (t.missed ? ', ' + t.missed + ' missed' : '')) : '';
   if (live && t.count > 0) {
     p = t.phase === 'finished' ? 1 : Math.min(1, (now - t.start) / (t.count * t.intervalMs));
