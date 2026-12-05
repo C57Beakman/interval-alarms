@@ -46,10 +46,10 @@ tr.ring { background:#fdecea; }
 </style>
 </head>
 <body>
-<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R23</small></h1>
+<h1>Interval Alarms <small style="font-size:12px;color:#888;font-weight:400">version R24</small></h1>
 <div id="errBar" hidden></div>
 <p class="note">Up to 10 timers. Each sounds at its own interval until its total time is up. Keep this page open; a background tab is fine, but closing it stops the timers.</p>
-<p class="note">Sound can be a built-in sound or melody, or an audio file from your computer (choose "My audio file" in the Sound list; in Chrome the file window opens in your Music folder, then remembers the folder you last used). Repeat can be 1 to 10 times or Until silenced. Ring can be at every interval, or only once at the end of the total time. Floating window opens a small always-on-top window (close it with its own X; press the button again to bring it back) (Chrome and Brave) that shows your running timers and a red alert with a Dismiss button, over any other page or app; press it once after starting your timers. A big alert covers the page when an alarm goes off and stays until you dismiss it (untick Big alert on screen to turn it off). Gap between repeats sets the pause between plays of a sound (leave it blank for the automatic gap: 0.5 s, or 1.5 s for Until silenced; the page checks about four times a second, so very small gaps round up). Reset stops a timer, clears its progress, and empties Label, Every, For and the two unit boxes, sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound (and any audio file you chose). Use Clear beside Choose file to forget an audio file.</p>
+<p class="note">Sound can be a built-in sound or melody, or an audio file from your computer (choose "My audio file" in the Sound list; in Chrome the file window opens in your Music folder, then remembers the folder you last used). Repeat can be 1 to 10 times or Until silenced. Ring can be at every interval, or only once at the end of the total time. Floating window opens a small always-on-top window (close it with its own X; press the button again to bring it back) (Chrome and Brave) that shows your running timers and a red alert with a Dismiss button, over any other page or app; press it once after starting your timers. A big alert covers the page when an alarm goes off and stays until you dismiss it (untick Big alert on screen to turn it off). Gap between repeats sets the pause between plays of a sound (leave it blank for the automatic gap: 0.5 s, or 1.5 s for Until silenced; the page checks about four times a second, so very small gaps round up). Choosing a sound plays a short preview (up to 6 seconds; untick Preview sound when chosen to turn it off). Reset stops a timer, clears its progress, and empties Label, Every, For and the two unit boxes, sets Ring to At the end only and Repeat to Until silenced, and keeps the Sound (and any audio file you chose). Use Clear beside Choose file to forget an audio file.</p>
 <div class="bar">
   <button type="button" class="go" id="startAll">Start all</button>
   <button type="button" class="stop" id="stopAll">Stop all</button>
@@ -58,6 +58,7 @@ tr.ring { background:#fdecea; }
   <button type="button" id="popOut">Floating window</button>
   <label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8"></label>
   <label>Gap between repeats <input type="number" id="gap" class="num" min="0" max="10" step="0.1" placeholder="auto"> s</label>
+  <label><input type="checkbox" id="chkPrev" checked> Preview sound when chosen</label>
   <label><input type="checkbox" id="chkAutoPop" checked> Open floating window on Start</label>
   <label><input type="checkbox" id="chkBig" checked> Big alert on screen</label>
   <label><input type="checkbox" id="chkNote"> Pop-up notification</label>
@@ -231,6 +232,22 @@ function serviceRing(t, now) {
     if (r.cur.fail) { r.cur = null; r.left = 0; }
   }
   if (!r.cur && r.left <= 0) { t.ring = null; }
+}
+var prev = null, prevTimer = null;
+function stopPreview() {
+  if (prevTimer) { clearTimeout(prevTimer); prevTimer = null; }
+  if (prev) { prev.stop(); prev = null; }
+}
+function previewSound(t) {
+  var name = t.q('.snd').value;
+  stopPreview();
+  if (!document.getElementById('chkPrev').checked || name === '') { return; }
+  audio();
+  if (name === 'My audio file' && !t.buffer) { return; }
+  if (name === 'Online sound' && !(t.webBuf && t.webBufUrl === webUrlOf(t))) { t.previewWhenReady = true; return; }
+  prev = startSound(t);
+  if (prev.fail) { prev = null; return; }
+  prevTimer = setTimeout(stopPreview, 6000);
 }
 function ringNow(t) {
   var rep = t.q('.rep').value;
@@ -540,6 +557,7 @@ function loadWeb(t) {
     t.webBuf = buf; t.webBufUrl = u; t.webBusy = '';
     t.q('.wmsg').textContent = 'Ready (' + Math.round(buf.duration) + ' s)';
     msg(t, '');
+    if (t.previewWhenReady) { t.previewWhenReady = false; previewSound(t); }
   }).catch(function () {
     t.webBusy = '';
     t.q('.wmsg').textContent = '';
@@ -591,6 +609,7 @@ function setFile(t, blob, name, store) {
       showFile(t);
       save();
       msg(t, '');
+      if (store) { previewSound(t); }
     }).catch(function () {
       msg(t, 'That file could not be read as audio. Try an MP3, M4A or WAV file.');
     });
@@ -658,9 +677,9 @@ function addRow(i) {
     var f = t.q('.fin').files[0];
     if (f) { audio(); setFile(t, f, f.name, true); }
   };
-  t.q('.snd').onchange = function () { showFile(t); if (t.q('.snd').value === 'Online sound') { loadWeb(t); } save(); };
-  t.q('.web').onchange = function () { t.webWanted = t.q('.web').value; t.q('.url').hidden = (t.q('.web').value !== ''); loadWeb(t); save(); };
-  t.q('.url').onchange = function () { loadWeb(t); save(); };
+  t.q('.snd').onchange = function () { showFile(t); if (t.q('.snd').value === 'Online sound') { loadWeb(t); } previewSound(t); save(); };
+  t.q('.web').onchange = function () { t.webWanted = t.q('.web').value; t.q('.url').hidden = (t.q('.web').value !== ''); loadWeb(t); previewSound(t); save(); };
+  t.q('.url').onchange = function () { loadWeb(t); previewSound(t); save(); };
   t.q('.wcut').onchange = save;
   t.q('.mode').onchange = function () { applyMode(t); save(); };
   applyMode(t);
