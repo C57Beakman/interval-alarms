@@ -808,3 +808,89 @@ function addRow(i) {
         if (!e || e.name !== 'AbortError') { t.q('.fin').click(); }
       });
     } else {
+      t.q('.fin').click();
+    }
+  };
+  t.q('.fin').onchange = function () {
+    var f = t.q('.fin').files[0];
+    if (f) { audio(); setFile(t, f, f.name, true); }
+  };
+  t.q('.snd').onchange = function () { showFile(t); if (t.q('.snd').value === 'Online sound') { loadWeb(t); } previewSound(t); save(); };
+  t.q('.web').onchange = function () { t.webWanted = t.q('.web').value; t.q('.url').hidden = (t.q('.web').value !== ''); loadWeb(t); previewSound(t); save(); };
+  t.q('.url').onchange = function () { loadWeb(t); previewSound(t); save(); };
+  t.q('.wcut').onchange = save;
+  t.q('.mode').onchange = function () { applyMode(t); save(); };
+  applyMode(t);
+  ['.lab', '.act', '.ev', '.evu', '.tot', '.totu', '.rep', '.cut'].forEach(function (k) { t.q(k).onchange = save; });
+}
+for (var i = 0; i < N; i++) { addRow(i); }
+restore();
+
+document.getElementById('startAll').onclick = function () {
+  timers.forEach(function (t) {
+    if (t.q('.ev').value !== '' || (t.q('.mode').value === 'At the end only' && t.q('.tot').value !== '')) { start(t); }
+  });
+  save();
+};
+document.getElementById('stopAll').onclick = function () { timers.forEach(stopTimer); };
+document.getElementById('popOut').onclick = function () { openPop(false); };
+var infoBox = document.getElementById('infoBox');
+document.getElementById('infoBtn').onclick = function () { infoBox.hidden = false; };
+document.getElementById('infoClose').onclick = function () { infoBox.hidden = true; };
+infoBox.onclick = function (e) { if (e.target === infoBox) { infoBox.hidden = true; } };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { infoBox.hidden = true; } });
+document.getElementById('abAll').onclick = function () { timers.forEach(stopRing); tick(); };
+document.getElementById('silenceAll').onclick = function () { timers.forEach(stopRing); };
+document.getElementById('resetAll').onclick = function () {
+  if (!window.confirm('Reset all ten timers? The chosen sounds are kept.')) { return; }
+  timers.forEach(function (t) { resetTimer(t); });
+  tick();
+};
+document.getElementById('vol').oninput = function () {
+  vol = parseFloat(this.value);
+  if (master) { master.gain.value = vol; }
+};
+chkNote.onchange = function () {
+  if (chkNote.checked && window.Notification && Notification.permission === 'default') { Notification.requestPermission(); }
+};
+chkWake.onchange = wake;
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { wl = null; wake(); } });
+window.onbeforeunload = function () {
+  var busy = timers.some(function (t) { return t.phase === 'running' || t.ring; });
+  return busy ? 'Timers are running. Leaving this page will stop them.' : undefined;
+};
+
+/* A worker keeps time even when this tab is in the background. */
+var worker = null;
+try {
+  worker = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1);},250);'], { type: 'text/javascript' })));
+  worker.onmessage = tick;
+} catch (e) { worker = null; }
+setInterval(tick, 1000);
+if (!worker) { setInterval(tick, 250); }
+try { gapEl.value = localStorage.getItem('intervalAlarms.gap') || ''; } catch (e) {}
+try {
+  chkSpeak.checked = (localStorage.getItem('intervalAlarms.speak') === '1');
+  rateEl.value = localStorage.getItem('intervalAlarms.rate') || '1';
+  voiceSel.setAttribute('data-want', localStorage.getItem('intervalAlarms.voice') || '');
+} catch (e) {}
+fillVoices();
+if (synth) { synth.onvoiceschanged = fillVoices; } else { chkSpeak.disabled = true; voiceSel.disabled = true; rateEl.disabled = true; }
+function saveSpeech() {
+  try {
+    localStorage.setItem('intervalAlarms.speak', chkSpeak.checked ? '1' : '0');
+    localStorage.setItem('intervalAlarms.rate', rateEl.value);
+    localStorage.setItem('intervalAlarms.voice', voiceSel.value);
+  } catch (e) {}
+}
+chkSpeak.onchange = saveSpeech;
+rateEl.onchange = saveSpeech;
+voiceSel.onchange = function () { voiceSel.setAttribute('data-want', voiceSel.value); saveSpeech(); };
+gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', gapEl.value); } catch (e) {} };
+openDb(loadFiles);
+loadWebList();
+tick();
+})();
+</script>
+</body>
+</html>
