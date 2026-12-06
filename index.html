@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R57</small></h1>
+<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R59</small></h1>
 
 
 
@@ -100,11 +100,11 @@ input.act { width:170px; margin-top:4px; }
 <li><b>Total Time</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
 <li><b>Ring Timing</b>: Every interval sounds an alarm each time the Interval Time passes. At the end only sounds one alarm when the total time is up.</li>
 <li><b>Ring Repeat</b>: how many times each alarm plays (1 to 10), or Until silenced, which repeats the sound until you dismiss it.</li>
-<li><b>Ring Sound</b>: choose Tones, Spoken label, Online sound or My audio file. Tones opens a second list with the simple alarm tones and melodies (Beep, Chime, Bell and so on). Choosing a sound plays a short preview.</li>
+<li><b>Ring Sound</b>: choose Tones, Spoken label, Online sound or My audio file. Tones opens a second list with the simple alarm tones and melodies (Beep, Chime, Bell and so on), plus any sound files kept in the shared tones folder. Choosing a sound plays a short preview.</li>
 </ul>
 <h3>Starting, stopping and resetting</h3>
 <ul>
-<li><b>Start</b> begins that timer. If a choice is missing, a message under Status says which one.</li>
+<li><b>Start</b> begins that timer. Once a timer has run, finished or been stopped, the button reads <b>Restart</b>: it runs the timer again from the beginning with the same settings, or with any changes you make to the boxes first. If a choice is missing, a message under Status says which one.</li>
 <li><b>Stop</b> ends the timer and silences it.</li>
 <li><b>Reset</b> stops the timer, clears its progress and empties Timer Label, Action, Interval Time, Total Time and the unit boxes. It sets Ring Timing to At the end only and Ring Repeat to Until silenced, and keeps the Ring Sound. The small ▾ button beside Reset opens two choices: <b>Reset, keep sound</b> (same as Reset) and <b>Reset + sound</b>, which also clears the Ring Sound, any chosen audio file or web address, and the Stop after boxes (back to 15 s).</li>
 <li><b>Start all</b>, <b>Stop all</b>, <b>Reset all</b> and <b>Silence all</b> in the top bar work on every timer. The small ▾ beside <b>Reset all</b> offers the same two choices for every timer: keep the sounds, or clear them too.</li>
@@ -161,7 +161,7 @@ var TUNES = {
 var vol = 0.8, ctx = null, master = null, timers = [], db = null, wl = null;
 var rowsEl = document.getElementById('rows');
 var chkBig = document.getElementById('chkBig'), abSig = '';
-
+var toneList = [], toneLoaded = false, TONE_SITE = 'https://c57beakman.github.io/interval-alarms/tones/', TONE_API = 'https://api.github.com/repos/C57Beakman/interval-alarms/contents/tones'; function isTone(n) { return String(n).indexOf('T:') === 0; } function toneUrlOf(x) { var n = String(x).replace(/^T:/, ''), i; for (i = 0; i < toneList.length; i++) { if (toneList[i].name === n) { return toneList[i].url; } } return ''; }
 function showErr(m) { }
 function voiceTier(n) { return /\(Premium\)/i.test(n) ? 3 : (/\(Enhanced\)/i.test(n) ? 2 : 1); }
 var chkNote = document.getElementById('chkNote'), chkWake = document.getElementById('chkWake');
@@ -255,9 +255,9 @@ function startSound(t, fin) {
     if (cut > 0 && cut < dur) { src.start(c.currentTime + 0.02, 0, cut); dur = cut; }
     else { src.start(c.currentTime + 0.02); }
     h.src = src;
-  } else if (name === 'Online sound') {
+  } else if (name === 'Online sound' || isTone(name)) {
     if (t.webBuf && t.webBufUrl === webUrlOf(t)) {
-      cut = parseFloat(t.q('.wcut').value) || 0;
+      cut = isTone(name) ? 0 : (parseFloat(t.q('.wcut').value) || 0);
       src = c.createBufferSource();
       src.buffer = t.webBuf;
       src.connect(bus);
@@ -267,7 +267,7 @@ function startSound(t, fin) {
       h.src = src;
     } else {
       loadWeb(t);
-      msg(t, 'The online sound was not ready, so the Chime played instead.');
+      msg(t, (isTone(name) ? 'The tone' : 'The online sound') + ' was not ready, so the Chime played instead.');
       dur = schedule('Chime', bus, c.currentTime + 0.02);
     }
   } else {
@@ -287,7 +287,7 @@ function startSound(t, fin) {
   };
   return h;
 }
-
+function fillOpts(sel, arr) { var i, o; sel.innerHTML = ''; o = document.createElement('option'); o.value = ''; sel.appendChild(o); for (i = 0; i < arr.length; i++) { o = document.createElement('option'); o.value = arr[i][1]; o.textContent = arr[i][0]; sel.appendChild(o); } } function toneItems() { var a = [], i, seen = {}; for (i = 0; i < toneList.length; i++) { a.push([toneList[i].name, 'T:' + toneList[i].name]); seen[toneList[i].name.toLowerCase()] = 1; } for (i = 0; i < TONES.length; i++) { if (!seen[TONES[i].toLowerCase()]) { a.push([TONES[i], TONES[i]]); } } a.sort(function (x, y) { return x[0].localeCompare(y[0]); }); return a; }
 /* ---------- ringing ---------- */
 function startRing(t, plays) {
   stopRing(t);
@@ -372,7 +372,7 @@ function previewSound(t) {
   if (!document.getElementById('chkPrev').checked || name === '') { return; }
   audio();
   if (name === 'My audio file' && !t.buffer) { return; }
-  if (name === 'Online sound' && !(t.webBuf && t.webBufUrl === webUrlOf(t))) { t.previewWhenReady = true; return; }
+  if ((name === 'Online sound' || isTone(name)) && !(t.webBuf && t.webBufUrl === webUrlOf(t))) { t.previewWhenReady = true; return; }
   prev = startSound(t);
   if (prev.fail) { prev = null; return; }
   prevTimer = setTimeout(stopPreview, 6000);
@@ -392,7 +392,7 @@ function ringNow(t) {
   }
 }
 function label(t) { return t.q('.lab').value || ('Timer ' + (t.i + 1)); }
-
+function fillTones(t) { var it = toneItems(), sel = t.q('.snd'), prevTone = t.q('.tone').value, want = (sel.value !== '') ? sel.value : (t.sndWanted !== undefined ? t.sndWanted : ''); if (want.indexOf('T:') !== 0 && TONES.indexOf(want) >= 0 && toneUrlOf(want)) { want = 'T:' + want; } fillOpts(sel, it.concat([['Spoken label', 'Spoken label'], ['Online sound', 'Online sound'], ['My audio file', 'My audio file']])); fillOpts(t.q('.tone'), it); t.q('.tone').value = prevTone; sel.value = want; if (sel.value !== want) { sel.value = ''; if (want.indexOf('T:') === 0 && !toneLoaded) { t.sndWanted = want; } else { t.sndWanted = undefined; if (want.indexOf('T:') === 0) { msg(t, 'The tone ' + want.slice(2) + ' was not found in the tones folder.'); } } } else { t.sndWanted = undefined; } showFile(t); }
 /* ---------- timers ---------- */
 function msg(t, text) { t.q('.msg').textContent = text || ''; }
 function start(t) {
@@ -400,7 +400,7 @@ function start(t) {
   msg(t, '');
   if (t.q('.mode').value === '') { msg(t, 'Choose a Ring Timing setting.'); return false; }
   if (t.q('.snd').value === '') { msg(t, 'Choose a sound.'); return false; }
-  if (t.q('.snd').value === 'Online sound') {
+  if (t.q('.snd').value === 'Online sound' || isTone(t.q('.snd').value)) {
     if (webUrlOf(t) === '') { msg(t, 'Choose an online sound or paste a web address.'); return false; }
     loadWeb(t);
   }
@@ -457,7 +457,7 @@ function resetTimer(t, withSound) {
   t.q('.totu').value = '';
   t.q('.mode').value = 'At the end only';
   t.q('.rep').value = 'Until silenced';
-  if (withSound) { stopPreview(); t.q('.snd').value = ''; t.q('.grp').value = ''; t.q('.tone').value = ''; clearFile(t); t.q('.cut').value = '15'; t.q('.wcut').value = '15'; t.q('.url').value = ''; t.webWanted = ''; t.webBuf = null; t.webBufUrl = ''; t.webBusy = ''; t.previewWhenReady = false; fillWeb(t); }  showFile(t);
+  if (withSound) { stopPreview(); t.q('.snd').value = ''; t.sndWanted = undefined; t.q('.grp').value = ''; t.q('.tone').value = ''; clearFile(t); t.q('.cut').value = '15'; t.q('.wcut').value = '15'; t.q('.url').value = ''; t.webWanted = ''; t.webBuf = null; t.webBufUrl = ''; t.webBusy = ''; t.previewWhenReady = false; fillWeb(t); }  showFile(t);
   applyMode(t);
   draw(t, Date.now());
   save();
@@ -492,7 +492,7 @@ function draw(t, now) {
   var st = t.ring ? 'Ringing' : NAMES[t.phase];
   var live = (t.phase === 'running' || t.phase === 'finished');
   var s = t.q('.stt'), p;
-  s.textContent = st;
+  s.textContent = st; t.q('.st').textContent = (t.phase === 'ready') ? 'Start' : 'Restart'; t.q('.st').title = (t.phase === 'ready') ? 'Start this timer' : 'Run this timer again from the beginning';
   s.className = 'stt s-' + st;
   t.tr.className = t.ring ? 'ring' : '';
   paintRow(t);
@@ -608,12 +608,12 @@ function tick() {
   try { updatePop(now); } catch (e3) { showErr('floating window: ' + e3.message); }
   document.title = ringing ? ('Ringing: ' + label(ringing)) : (abSig ? 'Time is up' : 'Cooking Multi-Timer');
 }
-
+function loadToneList() { var cached = null; try { cached = JSON.parse(window.sessionStorage.getItem('ia.tones') || 'null'); } catch (e) { cached = null; } if (cached && cached.length) { toneList = cached; toneLoaded = true; timers.forEach(function (t) { fillTones(t); }); return; } if (!window.fetch) { toneLoaded = true; timers.forEach(function (t) { fillTones(t); }); return; } window.fetch(TONE_API).then(function (r) { return r.ok ? r.json() : []; }).then(function (a) { toneList = (Array.isArray(a) ? a : []).filter(function (x) { return x.type === 'file' && /\.(mp3|m4a|aac|wav|ogg|aif|aiff)$/i.test(x.name); }).map(function (x) { return { name: x.name.replace(/\.[^.]+$/, ''), url: TONE_SITE + encodeURIComponent(x.name) }; }); if (toneList.length) { try { window.sessionStorage.setItem('ia.tones', JSON.stringify(toneList)); } catch (e2) {} } toneLoaded = true; timers.forEach(function (t) { fillTones(t); }); }).catch(function () { toneLoaded = true; timers.forEach(function (t) { fillTones(t); }); }); }
 /* ---------- saving settings and audio files ---------- */
 function save() {
   var a = timers.map(function (t) {
     return { lab: t.q('.lab').value, ev: t.q('.ev').value, evu: t.q('.evu').value, tot: t.q('.tot').value,
-             totu: t.q('.totu').value, mode: t.q('.mode').value, rep: t.q('.rep').value, snd: t.q('.snd').value, cut: t.q('.cut').value, act: t.q('.act').value,
+             totu: t.q('.totu').value, mode: t.q('.mode').value, rep: t.q('.rep').value, snd: (t.q('.snd').value !== '' ? t.q('.snd').value : (t.sndWanted || '')), cut: t.q('.cut').value, act: t.q('.act').value,
              web: t.q('.web').value, url: t.q('.url').value, wcut: t.q('.wcut').value };
   });
   try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) {}
@@ -629,7 +629,7 @@ function restore() {
     ['lab', 'ev', 'evu', 'tot', 'totu', 'mode', 'rep', 'snd', 'cut', 'url', 'wcut', 'act'].forEach(function (k) {
       if (o[k] !== undefined && o[k] !== null && !((k === 'mode' || k === 'rep') && o[k] === '')) { t.q('.' + k).value = o[k]; }
     });
-    showFile(t);
+    if (o.snd !== undefined && o.snd !== null && o.snd !== '') { t.sndWanted = o.snd; } showFile(t);
     applyMode(t);
   });
 }
@@ -639,7 +639,7 @@ function applyMode(t) {
   t.q('.evu').disabled = endOnly;
 }
 function showFile(t) {
-  var s = t.q('.snd').value, g; if (s !== '') { if (TONES.indexOf(s) >= 0) { t.q('.grp').value = 'Tones'; t.q('.tone').value = s; } else { t.q('.grp').value = s; } } g = t.q('.grp').value; t.q('.tonebox').hidden = (g !== 'Tones');
+  var s = t.q('.snd').value, g, w = t.sndWanted || ''; if (s !== '') { if (TONES.indexOf(s) >= 0 || isTone(s)) { t.q('.grp').value = 'Tones'; t.q('.tone').value = s; } else { t.q('.grp').value = s; } } else if (w !== '' && (isTone(w) || TONES.indexOf(w) >= 0)) { t.q('.grp').value = 'Tones'; } g = t.q('.grp').value; t.q('.tonebox').hidden = (g !== 'Tones');
   t.q('.filebox').hidden = (s !== 'My audio file');
   t.q('.webbox').hidden = (s !== 'Online sound');
 }
@@ -647,7 +647,7 @@ var webList = [], webLoaded = false;
 var WEB_SITE = 'https://c57beakman.github.io/interval-alarms/sounds/';
 var WEB_API = 'https://api.github.com/repos/C57Beakman/interval-alarms/contents/sounds';
 function webUrlOf(t) {
-  var s = t.q('.web').value;
+  var s = isTone(t.q('.snd').value) ? toneUrlOf(t.q('.snd').value) : t.q('.web').value; if (isTone(t.q('.snd').value)) { return s; }
   return s !== '' ? s : t.q('.url').value.replace(/^\s+|\s+$/g, '');
 }
 function fillWeb(t) {
@@ -822,7 +822,7 @@ function addRow(i) {
     var f = t.q('.fin').files[0];
     if (f) { audio(); setFile(t, f, f.name, true); }
   };
-  t.q('.snd').onchange = function () { showFile(t); if (t.q('.snd').value === 'Online sound') { loadWeb(t); } previewSound(t); save(); };  t.q('.grp').onchange = function () { var g = t.q('.grp').value; t.q('.snd').value = (g === 'Tones') ? t.q('.tone').value : g; t.q('.snd').onchange(); };  t.q('.tone').onchange = function () { t.q('.snd').value = t.q('.tone').value; t.q('.snd').onchange(); };
+  t.q('.snd').onchange = function () { t.sndWanted = undefined; showFile(t); if (t.q('.snd').value === 'Online sound' || isTone(t.q('.snd').value)) { loadWeb(t); } previewSound(t); save(); };  t.q('.grp').onchange = function () { var g = t.q('.grp').value; t.q('.snd').value = (g === 'Tones') ? t.q('.tone').value : g; t.q('.snd').onchange(); };  t.q('.tone').onchange = function () { t.q('.snd').value = t.q('.tone').value; t.q('.snd').onchange(); };
   t.q('.web').onchange = function () { t.webWanted = t.q('.web').value; t.q('.url').hidden = (t.q('.web').value !== ''); loadWeb(t); previewSound(t); save(); };
   t.q('.url').onchange = function () { loadWeb(t); previewSound(t); save(); };
   t.q('.wcut').onchange = save;
@@ -897,7 +897,7 @@ rateEl.onchange = saveSpeech;
 voiceSel.onchange = function () { voiceSel.setAttribute('data-want', voiceSel.value); saveSpeech(); };
 gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', gapEl.value); } catch (e) {} };
 openDb(loadFiles);
-loadWebList();
+loadWebList(); loadToneList();
 tick();
 window.iaReady = true;
 })();
