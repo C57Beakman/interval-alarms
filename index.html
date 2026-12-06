@@ -26,16 +26,16 @@ input[type=text], input[type=number], select { font:inherit; border:1px solid #b
 input.num { width:64px; }
 input.lab { width:150px; }
 .stt { font-weight:600; }
-.s-Running { color:#114D2A; }
+.s-Running { color:#0E3F22; }
 .s-Ringing { color:#c0392b; }
-.s-Finished { color:#444444; }
-.s-Stopped { color:#732E00; }
+.s-Finished { color:#363636; }
+.s-Stopped { color:#5E2600; }
 progress { width:76px; height:14px; vertical-align:middle; }
-.msg { color:#7B241C; font-size:12px; }
-.file { font-size:12px; color:#444444; }
+.msg { color:#651E17; font-size:12px; }
+.file { font-size:12px; color:#000000; }
 tr.ring { background:#fdecea; }
 #rows tr:nth-child(odd) td { background:#ffffff; }
-#rows tr:nth-child(even) td { background:#8BBFF3; }
+#rows tr:nth-child(even) td { background:#64A9EF; }
 #rows tr.ring td { background:#fdecea !important; }
 .filebox { margin-top:4px; }
 .rsg { white-space:nowrap; } .rsg .rs { border-radius:6px 0 0 6px; } .rsg .rsm { border-radius:0 6px 6px 0; margin-left:-1px; padding:5px 7px; }
@@ -64,7 +64,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R62</small></h1>
+<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R64</small></h1>
 
 
 
@@ -482,7 +482,7 @@ function endText(t) {
   return s;
 }
 function paintRow(t) {
-  var bg = t.ring ? '#fdecea' : ((t.i % 2) ? '#8BBFF3' : '#ffffff'), k, cells;
+  var bg = t.ring ? '#fdecea' : ((t.i % 2) ? '#64A9EF' : '#ffffff'), k, cells;
   if (t.bg === bg) { return; }
   t.bg = bg;
   cells = t.tr.children;
