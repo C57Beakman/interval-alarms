@@ -66,7 +66,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R69</small></h1>
+<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R70</small></h1>
 
 
 
@@ -93,8 +93,8 @@ input.act { width:170px; margin-top:4px; }
   <label><input type="checkbox" id="chkWake"> Keep screen awake</label>
 </div>
 <div class="bar" id="mfBar">
-  <b>Music folder</b>
-  <button type="button" id="mfPick">Choose music folder...</button>
+  <b>Starting folder</b>
+  <button type="button" id="mfPick">Choose starting folder...</button>
   <button type="button" id="mfRe" hidden>Reconnect</button>
   <span id="mfName" class="file">No folder chosen</span>
   <label class="file" id="mfPathLbl">Folder path to paste in the folder window (Shift+Cmd+G): <input type="text" id="mfPath" size="50"></label>
@@ -132,7 +132,7 @@ input.act { width:170px; margin-top:4px; }
 <li><b>Built-in sounds and melodies</b> need nothing else.</li>
 <li><b>Spoken label</b> speaks instead of playing a tone. At each interval it says only the Action text, for example Stir. When the timer is finished it says The Rice is finished, using the Timer Label. If the Action box is empty it says Time is up. Choose the voice and speed in the top bar.</li>
 <li><b>Online sound</b> lists the sound files kept in the shared sounds folder. Choose Other web address to paste a link to any sound file. Stop after cuts a long sound short.</li>
-<li><b>My audio file</b> lets you pick a song or sound from your own computer. The first time, press Choose music folder in the second bar and pick the folder that holds your music (the page cannot take a typed path, so press Shift+Cmd+G in the folder window and paste the path from the box, which you can change to your own). Then, in each timer, choose an Album and then a Song. After you reopen the page, press Reconnect once to let it read the folder again; songs already chosen keep playing without it. Other file picks any single file, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
+<li><b>My audio file</b> lets you pick a song or sound from your own computer. The first time, press Choose starting folder in the second bar and pick the folder that holds your music (the page cannot take a typed path, so press Shift+Cmd+G in the folder window and paste the path from the box, which you can change to your own). Then, in each timer, choose an Album and then a Song. After you reopen the page, press Reconnect once to let it read the folder again; songs already chosen keep playing without it. Other file picks any single file, and its window opens in your starting folder, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
 </ul>
 <h3>When an alarm rings</h3>
 <ul>
@@ -773,7 +773,7 @@ function setFile(t, blob, name, store) {
   fr.readAsArrayBuffer(blob);
 }
 
-/* ---------- music folder > album > song ---------- */
+/* ---------- starting folder > album > song ---------- */
 var CAN_DIR = !!window.showDirectoryPicker;
 var ALB_AUDIO = /\.(mp3|m4a|aac|wav|ogg|aif|aiff|caf|flac)$/i;
 var DEFAULT_PATH = '/Users/lkiss/Music/Music/Media.localized/Music';
@@ -817,7 +817,7 @@ async function scanAlbums() {
       if (i % 25 === 0) { setNote('Reading albums... ' + list.length + ' found'); }
     }
   } catch (e) {
-    if (id === scanId) { scanning = false; setNote('That folder could not be read. Press Reconnect or choose the music folder again.'); updateMf(); refreshAll(); }
+    if (id === scanId) { scanning = false; setNote('That folder could not be read. Press Reconnect or choose the starting folder again.'); updateMf(); refreshAll(); }
     return;
   }
   if (id !== scanId) { return; }
@@ -830,7 +830,7 @@ function fillAlbum(t) {
   var sel = t.q('.alb'), want = t.albWanted || '', i, o, found = false;
   sel.innerHTML = '';
   o = document.createElement('option'); o.value = '';
-  o.textContent = !rootHandle ? 'Album (choose the music folder first)' : (scanning ? 'Reading albums...' : (albumsReady ? 'Album...' : 'Album (press Reconnect)'));
+  o.textContent = !rootHandle ? 'Album (choose the starting folder first)' : (scanning ? 'Reading albums...' : (albumsReady ? 'Album...' : 'Album (press Reconnect)'));
   sel.appendChild(o);
   for (i = 0; i < albums.length; i++) {
     o = document.createElement('option'); o.value = String(i); o.textContent = albums[i].label;
@@ -852,7 +852,7 @@ async function fillTrack(t) {
     for await (e of albums[Number(ai)].h.values()) {
       if (e.kind === 'file' && e.name.charAt(0) !== '.' && ALB_AUDIO.test(e.name)) { list.push(e); }
     }
-  } catch (x) { msg(t, 'That album could not be read. Press Reconnect or choose the music folder again.'); return; }
+  } catch (x) { msg(t, 'That album could not be read. Press Reconnect or choose the starting folder again.'); return; }
   if (tok !== t.trkTok) { return; }
   list.sort(function (a, b) { return natCmp(a.name, b.name); });
   t.tracks = list;
@@ -872,7 +872,7 @@ async function connectRoot(ask) {
   try {
     p = ask ? await rootHandle.requestPermission({ mode: 'read' }) : await rootHandle.queryPermission({ mode: 'read' });
   } catch (e) { p = 'denied'; }
-  if (p === 'granted') { await scanAlbums(); } else { setNote('Press Reconnect so this page can read your music folder again.'); }
+  if (p === 'granted') { await scanAlbums(); } else { setNote('Press Reconnect so this page can read your starting folder again.'); }
   updateMf(); refreshAll();
 }
 function loadRoot() {
@@ -885,7 +885,8 @@ function loadRoot() {
 }
 mfPick.onclick = async function () {
   var h;
-  try { h = await window.showDirectoryPicker({ id: 'musicRoot', startIn: 'music', mode: 'read' }); }
+  var po = { mode: 'read' }; if (rootHandle) { po.startIn = rootHandle; } else { po.id = 'musicRoot'; po.startIn = 'music'; }
+  try { h = await window.showDirectoryPicker(po); }
   catch (e) { if (!e || e.name !== 'AbortError') { setNote('That folder could not be opened. Choose a folder inside your Music folder.'); } return; }
   rootHandle = h; putRoot(h); updateMf(); await scanAlbums();
 };
@@ -896,7 +897,7 @@ mfCopy.onclick = function () {
 };
 mfPath.onchange = function () { try { localStorage.setItem('intervalAlarms.musicPath', mfPath.value); } catch (e) {} };
 try { mfPath.value = localStorage.getItem('intervalAlarms.musicPath') || DEFAULT_PATH; } catch (e) { mfPath.value = DEFAULT_PATH; }
-if (!CAN_DIR) { mfPick.hidden = true; mfCopy.hidden = true; mfPathLbl.hidden = true; setNote('This browser cannot keep a music folder, so use Other file... in each timer.'); }
+if (!CAN_DIR) { mfPick.hidden = true; mfCopy.hidden = true; mfPathLbl.hidden = true; setNote('This browser cannot keep a starting folder, so use Other file... in each timer.'); }
 updateMf();
 
 /* ---------- screen wake lock ---------- */
@@ -949,7 +950,7 @@ function addRow(i) {
     if (v === '' || v === 'saved') { return; }
     h = t.tracks[Number(v)]; if (!h) { return; }
     t.trkWanted = h.name; audio();
-    h.getFile().then(function (f) { setFile(t, f, f.name, true); }).catch(function () { msg(t, 'That song could not be opened. Press Reconnect or choose the music folder again.'); });
+    h.getFile().then(function (f) { setFile(t, f, f.name, true); }).catch(function () { msg(t, 'That song could not be opened. Press Reconnect or choose the starting folder again.'); });
     save();
   };
   if (!CAN_DIR) { t.q('.albbox').hidden = true; }
@@ -957,6 +958,7 @@ function addRow(i) {
   t.q('.pick').onclick = function () {
     var opt = { id: 'alarmSounds', startIn: 'music', multiple: false,
                 types: [{ description: 'Audio files', accept: { 'audio/*': ['.mp3', '.m4a', '.aac', '.wav', '.aif', '.aiff', '.caf', '.ogg', '.flac'] } }] };
+    if (rootHandle) { delete opt.id; opt.startIn = rootHandle; }   /* always open in the starting folder */
     if (window.showOpenFilePicker) {
       window.showOpenFilePicker(opt).then(function (hs) {
         return hs[0].getFile();
