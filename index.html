@@ -61,10 +61,12 @@ input.act { width:170px; margin-top:4px; }
 .itxt ul { margin:4px 0 4px 20px; padding:0; }
 .itxt li { margin:3px 0; }
 .ib button { font-size:15px; padding:6px 16px; }
+.albbox { margin-bottom:4px; } .albbox select { max-width:230px; margin-top:2px; }
+#mfBar { margin-top:6px; } #mfBar [hidden], .albbox[hidden] { display:none !important; } #mfBar input[type=text] { font-size:12px; }
 </style>
 </head>
 <body>
-<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R68</small></h1>
+<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R69</small></h1>
 
 
 
@@ -89,6 +91,15 @@ input.act { width:170px; margin-top:4px; }
   <label><input type="checkbox" id="chkBig" checked> Big alert on screen</label>
   <label><input type="checkbox" id="chkNote"> Pop-up notification</label>
   <label><input type="checkbox" id="chkWake"> Keep screen awake</label>
+</div>
+<div class="bar" id="mfBar">
+  <b>Music folder</b>
+  <button type="button" id="mfPick">Choose music folder...</button>
+  <button type="button" id="mfRe" hidden>Reconnect</button>
+  <span id="mfName" class="file">No folder chosen</span>
+  <label class="file" id="mfPathLbl">Folder path to paste in the folder window (Shift+Cmd+G): <input type="text" id="mfPath" size="50"></label>
+  <button type="button" id="mfCopy">Copy path</button>
+  <span id="mfNote" class="file"></span>
 </div>
 <div id="infoBox" hidden><div class="ib"><h2>How to use Cooking Multi-Timer</h2><div class="itxt">
 <p>Up to 10 timers can run at the same time. Each one sounds an alarm for you, either at regular intervals to inform you as to when to take actions for a dish (e.g. stirring) or once when its total time is up.</p>
@@ -121,7 +132,7 @@ input.act { width:170px; margin-top:4px; }
 <li><b>Built-in sounds and melodies</b> need nothing else.</li>
 <li><b>Spoken label</b> speaks instead of playing a tone. At each interval it says only the Action text, for example Stir. When the timer is finished it says The Rice is finished, using the Timer Label. If the Action box is empty it says Time is up. Choose the voice and speed in the top bar.</li>
 <li><b>Online sound</b> lists the sound files kept in the shared sounds folder. Choose Other web address to paste a link to any sound file. Stop after cuts a long sound short.</li>
-<li><b>My audio file</b> lets you pick a song or sound from your own computer. Choose file opens your file window, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
+<li><b>My audio file</b> lets you pick a song or sound from your own computer. The first time, press Choose music folder in the second bar and pick the folder that holds your music (the page cannot take a typed path, so press Shift+Cmd+G in the folder window and paste the path from the box, which you can change to your own). Then, in each timer, choose an Album and then a Song. After you reopen the page, press Reconnect once to let it read the folder again; songs already chosen keep playing without it. Other file picks any single file, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
 </ul>
 <h3>When an alarm rings</h3>
 <ul>
@@ -614,7 +625,7 @@ function save() {
   var a = timers.map(function (t) {
     return { lab: t.q('.lab').value, ev: t.q('.ev').value, evu: t.q('.evu').value, tot: t.q('.tot').value,
              totu: t.q('.totu').value, mode: t.q('.mode').value, rep: t.q('.rep').value, snd: (t.q('.snd').value !== '' ? t.q('.snd').value : (t.sndWanted || '')), cut: t.q('.cut').value, act: t.q('.act').value,
-             web: t.q('.web').value, url: t.q('.url').value, wcut: t.q('.wcut').value };
+             web: t.q('.web').value, url: t.q('.url').value, wcut: t.q('.wcut').value, alb: t.albWanted || '', trk: t.trkWanted || '' };
   });
   try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) {}
 }
@@ -629,7 +640,7 @@ function restore() {
     ['lab', 'ev', 'evu', 'tot', 'totu', 'mode', 'rep', 'snd', 'cut', 'url', 'wcut', 'act'].forEach(function (k) {
       if (o[k] !== undefined && o[k] !== null && !((k === 'mode' || k === 'rep') && o[k] === '')) { t.q('.' + k).value = o[k]; }
     });
-    if (o.snd !== undefined && o.snd !== null && o.snd !== '') { t.sndWanted = o.snd; } showFile(t);
+    if (o.snd !== undefined && o.snd !== null && o.snd !== '') { t.sndWanted = o.snd; } t.albWanted = o.alb || ''; t.trkWanted = o.trk || ''; showFile(t); fillAlbum(t);
     applyMode(t);
   });
 }
@@ -728,7 +739,7 @@ function delFile(i) {
 function clearFile(t) {
   t.buffer = null;
   t.q('.fname').textContent = 'No file chosen';
-  delFile(t.i);
+  delFile(t.i); t.albWanted = ''; t.trkWanted = ''; fillAlbum(t); save();
 }
 function loadFiles() {
   if (!db) { return; }
@@ -762,6 +773,132 @@ function setFile(t, blob, name, store) {
   fr.readAsArrayBuffer(blob);
 }
 
+/* ---------- music folder > album > song ---------- */
+var CAN_DIR = !!window.showDirectoryPicker;
+var ALB_AUDIO = /\.(mp3|m4a|aac|wav|ogg|aif|aiff|caf|flac)$/i;
+var DEFAULT_PATH = '/Users/lkiss/Music/Music/Media.localized/Music';
+var rootHandle = null, albums = [], albumsReady = false, scanning = false, scanId = 0;
+var mfName = document.getElementById('mfName'), mfPick = document.getElementById('mfPick'), mfRe = document.getElementById('mfRe');
+var mfPath = document.getElementById('mfPath'), mfCopy = document.getElementById('mfCopy'), mfNote = document.getElementById('mfNote'), mfPathLbl = document.getElementById('mfPathLbl');
+function natCmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }); }
+function setNote(s) { mfNote.textContent = s; }
+function updateMf() {
+  mfName.textContent = rootHandle ? rootHandle.name : 'No folder chosen';
+  mfRe.hidden = !(rootHandle && !albumsReady && !scanning);
+}
+function refreshAll() { timers.forEach(fillAlbum); }
+function putRoot(h) {
+  if (!db) { return; }
+  try { db.transaction('f', 'readwrite').objectStore('f').put(h, 'musicRoot'); } catch (e) {}
+}
+async function dirInfo(h) {
+  var audio = false, subs = [], e;
+  for await (e of h.values()) {
+    if (e.name.charAt(0) === '.') { continue; }
+    if (e.kind === 'file') { if (ALB_AUDIO.test(e.name)) { audio = true; } } else { subs.push(e); }
+  }
+  return { audio: audio, subs: subs };
+}
+async function scanAlbums() {
+  var id = ++scanId, list = [], top, a, b, i, j;
+  scanning = true; albumsReady = false; albums = [];
+  setNote('Reading albums...'); updateMf(); refreshAll();
+  try {
+    top = await dirInfo(rootHandle);
+    if (top.audio) { list.push({ label: '(songs directly in ' + rootHandle.name + ')', h: rootHandle }); }
+    for (i = 0; i < top.subs.length; i++) {
+      if (id !== scanId) { return; }
+      a = await dirInfo(top.subs[i]);
+      if (a.audio) { list.push({ label: top.subs[i].name, h: top.subs[i] }); }
+      for (j = 0; j < a.subs.length; j++) {
+        b = await dirInfo(a.subs[j]);
+        if (b.audio) { list.push({ label: top.subs[i].name + ' / ' + a.subs[j].name, h: a.subs[j] }); }
+      }
+      if (i % 25 === 0) { setNote('Reading albums... ' + list.length + ' found'); }
+    }
+  } catch (e) {
+    if (id === scanId) { scanning = false; setNote('That folder could not be read. Press Reconnect or choose the music folder again.'); updateMf(); refreshAll(); }
+    return;
+  }
+  if (id !== scanId) { return; }
+  list.sort(function (x, y) { return natCmp(x.label, y.label); });
+  albums = list; albumsReady = true; scanning = false;
+  setNote(list.length + (list.length === 1 ? ' album' : ' albums') + ' found');
+  updateMf(); refreshAll();
+}
+function fillAlbum(t) {
+  var sel = t.q('.alb'), want = t.albWanted || '', i, o, found = false;
+  sel.innerHTML = '';
+  o = document.createElement('option'); o.value = '';
+  o.textContent = !rootHandle ? 'Album (choose the music folder first)' : (scanning ? 'Reading albums...' : (albumsReady ? 'Album...' : 'Album (press Reconnect)'));
+  sel.appendChild(o);
+  for (i = 0; i < albums.length; i++) {
+    o = document.createElement('option'); o.value = String(i); o.textContent = albums[i].label;
+    if (albums[i].label === want) { o.selected = true; found = true; }
+    sel.appendChild(o);
+  }
+  if (!found && want !== '') { o = document.createElement('option'); o.value = 'saved'; o.textContent = want; o.selected = true; sel.appendChild(o); }
+  fillTrack(t);
+}
+async function fillTrack(t) {
+  var sel = t.q('.trk'), ai = t.q('.alb').value, want = t.trkWanted || '', list = [], e, o, i, found = false, tok;
+  t.trkTok = (t.trkTok || 0) + 1; tok = t.trkTok; t.tracks = [];
+  sel.innerHTML = '<option value="">Song...</option>';
+  if (ai === '' || ai === 'saved' || !albums[Number(ai)]) {
+    if (want !== '') { o = document.createElement('option'); o.value = 'saved'; o.textContent = want.replace(ALB_AUDIO, ''); o.selected = true; sel.appendChild(o); }
+    return;
+  }
+  try {
+    for await (e of albums[Number(ai)].h.values()) {
+      if (e.kind === 'file' && e.name.charAt(0) !== '.' && ALB_AUDIO.test(e.name)) { list.push(e); }
+    }
+  } catch (x) { msg(t, 'That album could not be read. Press Reconnect or choose the music folder again.'); return; }
+  if (tok !== t.trkTok) { return; }
+  list.sort(function (a, b) { return natCmp(a.name, b.name); });
+  t.tracks = list;
+  for (i = 0; i < list.length; i++) {
+    o = document.createElement('option'); o.value = String(i); o.textContent = list[i].name.replace(ALB_AUDIO, '');
+    if (list[i].name === want) { o.selected = true; found = true; }
+    sel.appendChild(o);
+  }
+  if (!found && want !== '') { o = document.createElement('option'); o.value = 'saved'; o.textContent = want.replace(ALB_AUDIO, ''); o.selected = true; sel.appendChild(o); }
+}
+function otherFile(t, f) {
+  t.albWanted = ''; t.trkWanted = ''; fillAlbum(t);
+  audio(); setFile(t, f, f.name, true);
+}
+async function connectRoot(ask) {
+  var p;
+  try {
+    p = ask ? await rootHandle.requestPermission({ mode: 'read' }) : await rootHandle.queryPermission({ mode: 'read' });
+  } catch (e) { p = 'denied'; }
+  if (p === 'granted') { await scanAlbums(); } else { setNote('Press Reconnect so this page can read your music folder again.'); }
+  updateMf(); refreshAll();
+}
+function loadRoot() {
+  if (!CAN_DIR || !db) { updateMf(); return; }
+  try {
+    db.transaction('f').objectStore('f').get('musicRoot').onsuccess = function (ev) {
+      if (ev.target.result) { rootHandle = ev.target.result; updateMf(); refreshAll(); connectRoot(false); } else { updateMf(); }
+    };
+  } catch (e) { updateMf(); }
+}
+mfPick.onclick = async function () {
+  var h;
+  try { h = await window.showDirectoryPicker({ id: 'musicRoot', startIn: 'music', mode: 'read' }); }
+  catch (e) { if (!e || e.name !== 'AbortError') { setNote('That folder could not be opened. Choose a folder inside your Music folder.'); } return; }
+  rootHandle = h; putRoot(h); updateMf(); await scanAlbums();
+};
+mfRe.onclick = function () { connectRoot(true); };
+mfCopy.onclick = function () {
+  mfPath.select();
+  try { navigator.clipboard.writeText(mfPath.value); setNote('Path copied. In the folder window press Shift+Cmd+G, paste it, press Return, then press Open.'); } catch (e) { setNote('Press Cmd+C to copy the selected path.'); }
+};
+mfPath.onchange = function () { try { localStorage.setItem('intervalAlarms.musicPath', mfPath.value); } catch (e) {} };
+try { mfPath.value = localStorage.getItem('intervalAlarms.musicPath') || DEFAULT_PATH; } catch (e) { mfPath.value = DEFAULT_PATH; }
+if (!CAN_DIR) { mfPick.hidden = true; mfCopy.hidden = true; mfPathLbl.hidden = true; setNote('This browser cannot keep a music folder, so use Other file... in each timer.'); }
+updateMf();
+
 /* ---------- screen wake lock ---------- */
 function wake() {
   if (chkWake.checked && navigator.wakeLock && !wl) {
@@ -786,7 +923,7 @@ function addRow(i) {
     '<td><select class="mode">' + opts(['Every interval', 'At the end only'], 'At the end only', true) + '</select></td>' +
     '<td><select class="rep">' + opts(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Until silenced'], 'Until silenced', true) + '</select></td>' +
     '<td><select class="grp">' + opts(['Tones', 'Spoken label', 'Online sound', 'My audio file'], '', true) + '</select>' +' <div class="tonebox" style="margin-top:4px" hidden><select class="tone">' + opts(TONES, '', true) + '</select></div><select class="snd" hidden>' + opts(SOUNDS, '', true) + '</select>' +
-    '<div class="filebox" hidden><button type="button" class="pick">Choose file...</button> <button type="button" class="rmf">Clear</button> <span class="fname file">No file chosen</span><br>' +
+    '<div class="filebox" hidden><div class="albbox"><select class="alb"></select> <select class="trk"></select></div><button type="button" class="pick">Other file...</button> <button type="button" class="rmf">Clear</button> <span class="fname file">No file chosen</span><br>' +
     '<label class="file">Stop after <input type="number" class="num cut" min="0" step="1" value="15"> s (0 = whole file)</label>' +
     '<input type="file" class="fin" accept="audio/*" hidden></div>' +
     '<div class="webbox" hidden><select class="web"></select> <input type="text" class="url" placeholder="https://.../sound.mp3" hidden><div class="wmsg file"></div><label class="file">Stop after <input type="number" class="num wcut" min="0" step="1" value="15"> s (0 = whole sound)</label></div></td>' +
@@ -802,6 +939,21 @@ function addRow(i) {
   t.q('.sp').onclick = function () { stopTimer(t); };
   t.q('.rs').onclick = function () { resetTimer(t); tick(); }; t.q('.rsm').onclick = function (e) { e.stopPropagation(); if (!rsMenu.hidden && rsTimer === t) { closeRsMenu(); } else { openRsMenu(t, t.q('.rsm')); } };
   t.q('.rmf').onclick = function () { clearFile(t); };
+  t.q('.alb').onchange = function () {
+    var v = t.q('.alb').value;
+    if (v === 'saved') { return; }
+    t.albWanted = (v === '') ? '' : albums[Number(v)].label; t.trkWanted = ''; fillTrack(t); save();
+  };
+  t.q('.trk').onchange = function () {
+    var v = t.q('.trk').value, h;
+    if (v === '' || v === 'saved') { return; }
+    h = t.tracks[Number(v)]; if (!h) { return; }
+    t.trkWanted = h.name; audio();
+    h.getFile().then(function (f) { setFile(t, f, f.name, true); }).catch(function () { msg(t, 'That song could not be opened. Press Reconnect or choose the music folder again.'); });
+    save();
+  };
+  if (!CAN_DIR) { t.q('.albbox').hidden = true; }
+  fillAlbum(t);
   t.q('.pick').onclick = function () {
     var opt = { id: 'alarmSounds', startIn: 'music', multiple: false,
                 types: [{ description: 'Audio files', accept: { 'audio/*': ['.mp3', '.m4a', '.aac', '.wav', '.aif', '.aiff', '.caf', '.ogg', '.flac'] } }] };
@@ -809,8 +961,7 @@ function addRow(i) {
       window.showOpenFilePicker(opt).then(function (hs) {
         return hs[0].getFile();
       }).then(function (f) {
-        audio();
-        setFile(t, f, f.name, true);
+        otherFile(t, f);
       }).catch(function (e) {
         if (!e || e.name !== 'AbortError') { t.q('.fin').click(); }
       });
@@ -820,7 +971,7 @@ function addRow(i) {
   };
   t.q('.fin').onchange = function () {
     var f = t.q('.fin').files[0];
-    if (f) { audio(); setFile(t, f, f.name, true); }
+    if (f) { otherFile(t, f); }
   };
   t.q('.snd').onchange = function () { t.sndWanted = undefined; showFile(t); if (t.q('.snd').value === 'Online sound' || isTone(t.q('.snd').value)) { loadWeb(t); } previewSound(t); save(); };  t.q('.grp').onchange = function () { var g = t.q('.grp').value; t.q('.snd').value = (g === 'Tones') ? t.q('.tone').value : g; t.q('.snd').onchange(); };  t.q('.tone').onchange = function () { t.q('.snd').value = t.q('.tone').value; t.q('.snd').onchange(); };
   t.q('.web').onchange = function () { t.webWanted = t.q('.web').value; t.q('.url').hidden = (t.q('.web').value !== ''); loadWeb(t); previewSound(t); save(); };
@@ -896,7 +1047,7 @@ chkSpeak.onchange = saveSpeech;
 rateEl.onchange = saveSpeech;
 voiceSel.onchange = function () { voiceSel.setAttribute('data-want', voiceSel.value); saveSpeech(); };
 gapEl.onchange = function () { try { localStorage.setItem('intervalAlarms.gap', gapEl.value); } catch (e) {} };
-openDb(loadFiles);
+openDb(function () { loadFiles(); loadRoot(); });
 loadWebList(); loadToneList();
 tick();
 window.iaReady = true;
