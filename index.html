@@ -66,7 +66,7 @@ input.act { width:170px; margin-top:4px; }
 </style>
 </head>
 <body>
-<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R72</small></h1>
+<h1>Cooking Multi-Timer <small style="font-size:12px;color:#888;font-weight:400">version R73</small></h1>
 
 
 
@@ -111,7 +111,7 @@ input.act { width:170px; margin-top:4px; }
 <li><b>Total Time</b>: how long the timer runs, in seconds, minutes, hours or days. Choose No limit to keep going until you stop it.</li>
 <li><b>Ring Timing</b>: Every interval sounds an alarm each time the Interval Time passes. At the end only sounds one alarm when the total time is up.</li>
 <li><b>Ring Repeat</b>: how many times each alarm plays (1 to 10), or Until silenced, which repeats the sound until you dismiss it.</li>
-<li><b>Ring Sound</b>: choose Tones, Spoken label, Online sound or My audio file. Tones opens a second list with the simple alarm tones and melodies (Beep, Chime, Bell and so on), plus any sound files kept in the shared tones folder. Choosing a sound plays a short preview.</li>
+<li><b>Ring Sound</b>: choose Tones, Spoken label, Online sound or My audio file. Tones opens a second list with the simple alarm tones and melodies (Beep, Chime, Bell and so on), plus any sound files kept in the shared tones folder. Choosing a sound plays a short preview. See Choosing a sound and Picking a song from your music below.</li>
 </ul>
 <h3>Starting, stopping and resetting</h3>
 <ul>
@@ -132,7 +132,18 @@ input.act { width:170px; margin-top:4px; }
 <li><b>Built-in sounds and melodies</b> need nothing else.</li>
 <li><b>Spoken label</b> speaks instead of playing a tone. At each interval it says only the Action text, for example Stir. When the timer is finished it says The Rice is finished, using the Timer Label. If the Action box is empty it says Time is up. Choose the voice and speed in the top bar.</li>
 <li><b>Online sound</b> lists the sound files kept in the shared sounds folder. Choose Other web address to paste a link to any sound file. Stop after cuts a long sound short.</li>
-<li><b>My audio file</b> lets you pick a song or sound from your own computer. The first time, press Choose starting folder in the second bar and pick the folder that holds your music (the page cannot take a typed path, so press Shift+Cmd+G in the folder window and paste the path from the box, which you can change to your own). Then, in each timer, choose an Album and then a Song. After you reopen the page, press Reconnect once to let it read the folder again; songs already chosen keep playing without it. Other file picks any single file, and its window opens in your starting folder, Clear forgets the file, and Stop after sets how many seconds to play (0 plays it all). Your files stay on your computer.</li>
+<li><b>My audio file</b> plays a song or sound from your own device. How you pick it depends on whether you are on a computer, an iPhone or a tablet: see <b>Picking a song from your music</b> below. <b>Clear</b> forgets the chosen song, and <b>Stop after</b> sets how many seconds to play (0 plays it all). Your files are not uploaded anywhere.</li>
+</ul>
+<h3>Picking a song from your music</h3>
+<p>Choose <b>My audio file</b> in a timer's Ring Sound. What appears next depends on your device and browser.</p>
+<ul>
+<li><b>Computer with Chrome or Edge (Mac or Windows):</b> a <b>Starting folder</b> bar appears under the top controls. Press <b>Choose starting folder</b> and pick the folder that holds your music, such as your Music folder. The page cannot take a typed path, so type it into the folder window instead. On a Mac, press Shift+Cmd+G in that window, paste the path (the <b>Copy path</b> button copies the one in the box; change the box to your own folder and it is remembered), press Return, then press Open. On Windows, click the address bar at the top of the folder window, paste your path (for example C:\Users\yourname\Music), press Enter, then choose Select Folder. The page lists your albums; both Artist-then-Album folders and plain Album folders work.</li>
+<li>Then, in each timer, choose an <b>Album</b> and then a <b>Song</b>. The song plays as a preview and is kept for that timer. After you reopen the page, press <b>Reconnect</b> once so the page can read the folder again. Songs already chosen keep playing without it. <b>Other file...</b> picks any single file from anywhere, and its window opens in your starting folder.</li>
+<li><b>Computer with Brave:</b> Brave turns the folder feature off by default. Paste brave://flags/#file-system-access-api into the address bar (Brave will not open it from a link), set File System Access API to Enabled, press Relaunch, then reload this page. The Starting folder bar then works as above.</li>
+<li><b>iPhone and iPad (Safari, Chrome or Brave), and Safari or Firefox on a computer:</b> these browsers have no folder picker, so there are no Album and Song lists and the Starting folder bar says so. Press <b>Other file...</b> in a timer and the Files window opens. Tap <b>Browse</b> at the bottom, choose iCloud Drive, OneDrive or On My iPhone, then open your music folder, the artist, the album and the song. Tip: in the Files app, touch and hold your music folder and choose <b>Favorite</b>. It then appears under Favorites when you tap Browse, so you can reach it in one tap.</li>
+<li><b>Music kept in the cloud:</b> a song stored only in OneDrive or iCloud downloads when you pick it, so you need an internet connection for that moment. Songs you have made available offline pick faster. The OneDrive app must be switched on in Files (Browse, then the ... button, then Edit).</li>
+<li><b>Android phones and tablets:</b> they should work like the iPhone, with <b>Other file...</b>, but this has not been tested.</li>
+<li>Each timer keeps its own song. Songs are saved in this browser on this device only, so songs chosen on your computer do not appear on your phone. Pick them again there. If you clear the browser's website data, pick the songs again.</li>
 </ul>
 <h3>When an alarm rings</h3>
 <ul>
